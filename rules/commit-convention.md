@@ -39,7 +39,7 @@ missing    -> invalid configuration; stop and report
 - 新项目默认 `on-publish`；已有项目缺少或写错 `issuePolicy` 时停止，不迁移也不推断默认值。
 - 严禁无票开发只认策略要求阶段前 `workIssue` confirmed/resolved；只有 `parentIssue` 不够，父需求不能代替本次工作票。
 - `manual` 不自动创建 Issue；用户提供 Issue 时仍须验证 open、可读、同仓库及关系。未提供时记录 `workIssue: none`、`issueRelationship: none`、`closeTarget: none`，不得把 parent 当作 close target。
-- Standard/Complex 在 `spec.md`，Quick Compact/Full 在 `quick-card.md` 记录 `parentIssue`、`workIssue`、`issueRelationship`、`closeTarget` 和 branch；到达策略门禁前允许 `workIssue: pending`。
+- Full SDD 在 `spec.md`，Compact SDD 在 `quick-card.md` 记录 `parentIssue`、`workIssue`、`issueRelationship`、`closeTarget` 和 branch；到达策略门禁前允许 `workIssue: pending`。
 - 到达 commit/publish 门禁时，Preflight 必须确认 `workIssue` 已解析、open、可读且属于当前仓库，`issueRelationship` 为 `sub-issue` 或 `standalone`，`closeTarget: workIssue`。`manual` 且未提供 Issue 时记录三个 `none`，不伪造 Issue。
 - 当前分支不得是 `master` 或 `main`。
 

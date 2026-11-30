@@ -17,14 +17,14 @@
 Quick 证据源：
 - 原生执行收到 auditable review 请求时必须先自动激活并完成 `Native -> Compact`；升级完成前不得假设 quick-card/log 已存在，也不得直接给出持久化 PASS。
 - `recordMode: compact` 的 compact Quick：从 `quick-card.md` 读取目标、范围、execution/commit/review/Loop Evidence、验证命令、风险与回滚；不得要求必须存在 log.md。
-- `recordMode: full` 的 full Quick：从 quick-card.md 读取目标与范围，从 log.md 读取 execution/commit/review/Loop Evidence、验证命令、风险与回滚。
-- 若 compact Quick 中发现 Important/Critical correction、任何 open/accepted residual risk、durable knowledge 或 open risk，必须标记 Runtime promotion，先升级为 full Quick，再进入修复（fix）、接受（accept）记录或后续归档（archive）；升级完成前不得直接写入不存在的 log.md。
+- `recordMode: full` 的历史 Quick Full：从 quick-card.md 读取目标与范围，从 log.md 读取 execution/commit/review/Loop Evidence、验证命令、风险与回滚。
+- 若 compact Quick 中发现 Important/Critical correction、任何 open/accepted residual risk、durable knowledge 或 open risk，必须标记 Runtime promotion，先升级为 Full SDD，再进入修复（fix）、接受（accept）记录或后续归档（archive）；升级完成前不得直接写入不存在的 log.md。
 - promotion 审查必须核验 `promotedFrom`、previous contract、evidence copied、material confirmation 和单向顺序；活动变更不得自动降级。
 
 Git / Issue 合同核验：
-- 对照合同中记录的 `branch` 与当前活跃分支，确认二者一致且都符合 `type/scope`；检查 `Commit record`（compact Quick）或 tasks.md/log.md（full Quick/Standard/Complex）中的每个 commit hash 和完整 message，确认实际 commit 存在、属于当前变更，且 message 符合 `type(scope): description`。
+- 对照合同中记录的 `branch` 与当前活跃分支，确认二者一致且都符合 `type/scope`；检查 `Commit record`（compact Quick）或 tasks.md/log.md（Full SDD）中的每个 commit hash 和完整 message，确认实际 commit 存在、属于当前变更，且 message 符合 `type(scope): description`。
 - 活跃分支、记录 commit 与实际 Git 历史不一致，或 branch/commit 证据格式错误时，至少记为 **Important**；不得仅凭工作区 diff 推断 Git 合同已满足。
-- `workIssue` 仍为 pending/缺失、`issueRelationship` 未解决，或 `closeTarget` 不是 `workIssue` 时，结论标记 **NEEDS_INFO**；不得创建替代 Issue，也不得把 parentIssue 当关闭目标。
+- 到达 `issuePolicy` 指定的门禁时，校验 `workIssue`、`issueRelationship` 和 `closeTarget`。门禁前的 pending 是合法状态。manual 且未提供工作票时校验三项均为 none。应解析却仍未解决时，结论标记 **NEEDS_INFO**；不得创建替代 Issue，也不得把 parentIssue 当关闭目标。
 - **硬门控**：任一 Git contract Important 都直接 FAIL，不受“Important 问题 ≥ 3 个”的普通质量阈值影响。
 - **信息门控**：任一 unresolved Issue/closeTarget NEEDS_INFO 都禁止 PASS；必须补齐信息后重审，不能以风险接受代替合同解析。
 

@@ -18,9 +18,11 @@
 |---|---|
 | init / sync / upgrade | `agents/workflows/init.md` |
 | 需要持久化的低风险小变更 | `agents/workflows/compact.md` |
-| brainstorm / propose / apply 或 material risk | `agents/workflows/full.md` |
+| brainstorm | `agents/workflows/full.md` 的设计探索部分 |
+| propose / apply / fix | 当前档位模块（Compact 或 Full） |
+| material risk | `agents/workflows/full.md` |
 | fix-ci / repeated investigation | `agents/workflows/debug.md` + 当前档位模块 |
-| review | `agents/workflows/review.md` |
+| review | `agents/workflows/review.md` + 当前档位模块 |
 | test | `agents/workflows/test.md` |
 | finish / commit / publish / PR | `agents/workflows/finish.md` + 当前档位模块 |
 | archive | `agents/workflows/archive.md` |
@@ -50,6 +52,10 @@
 5. pack rules 只按命中技术栈和目标文件加载。
 6. 新建或升级的持久记录先验证 Artifact Chain；历史记录无 metadata 时按 policy 的 legacy 分支读取，不自动迁移。
 7. 编辑/review/finish 按 `workflow-policy.json.guardrails` 定位 `config/guardrail-policy.json`，只加载相关控制；平台 capability unavailable 时明确补位，不假设 hook 已执行。
+
+## 历史 Quick Full
+
+已有 `recordMode: full` 的 Quick Card 且没有 Full Spec 时，仍从 Quick Card 读取合同、从 log 读取证据、从 summary 读取状态；有 Full Spec 时以 Full 合同为准。已有 artifact metadata 按原链路校验。恢复时核对记录的 Git revision、当前 diff 与已发生的外部动作；`finished` 仅供追溯，新的工作按当前路由重新判定。
 
 ## Missing runtime
 

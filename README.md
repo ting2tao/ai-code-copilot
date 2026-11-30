@@ -6,6 +6,14 @@
 >
 > AI makes code easier to generate. ai-code-copilot makes context, harnesses, and feedback loops explicit, reviewable, and reusable.
 
+## What’s New in 0.2.4
+
+**Find the right test command in the right directory.** On first initialization, `/init` lists each detected module with its working directory and suggested commands. Use the module’s own scripts, CI, or contributor instructions when present. On the Go monorepo fixture, `go test ./...` fails from the repository root and succeeds from the listed `services/api` directory.
+
+- **Predictable workflows.** `propose`, `apply`, and `fix` load the current Compact or Full SDD workflow. Promotion preserves the original contract and evidence. Historical Quick Full records remain readable, and coverage targets come from project rules or the test spec.
+- **Less repetition in records and handoffs.** Quick Cards reference their existing goal and acceptance criteria. `finish` can reuse CI or review evidence for the same commit, target base, and acceptance item, with fresh verification for gaps or changed revisions.
+- **Tested on Codex and Claude Code.** Both local installations passed the framework check and 23 offline cases. In one synthetic Python monorepo, all three Claude CLI variants passed two tests, and the candidate used one fewer tool call than 0.2.3. In Claude Desktop, the native run recovered from a wrong-directory failure, while both framework variants passed on the first attempt. Codex’s baseline and candidate had the same command count. [Evaluation details](changes/harness-workflow-alignment/log.md)
+
 ## What It Is
 
 ai-code-copilot is an AI coding collaboration framework for **Codex** and **Claude Code**. It is not a runtime application. It installs prompts, rules, agents, hooks, templates, and scripts into `~/.codex/ai_code_copilot/` or `~/.claude/ai_code_copilot/`.
@@ -24,17 +32,17 @@ The framework helps you build a human-agent engineering loop: clarify the goal f
 ## Core Features
 
 - **Model-first activation**: ordinary low-risk coding stays native; explicit lifecycle intent or material risk triggers automatic activation.
-- **Spec-driven work**: Standard/Complex changes require `spec.md`; Quick changes require `quick-card.md`.
+- **Spec-driven work**: Compact SDD uses a Quick Card, and Full SDD requires a confirmed Spec.
 - **Project-local context**: `/init` captures stack, commands, architecture, and domain rules in `.ai_code_copilot/`.
 - **Harness Engineering**: tests, logs, rules, reviews, and knowledge form an agent-visible feedback loop.
 - **Loop Engineering**: each change declares a compact Goal Contract: Goal, Done Signal, Guardrails, Fallback, and Memory.
 - **DDD-lite Domain Check**: complex business changes record Language, Boundary, Invariants, State Transitions, and Owner without forcing a full DDD structure.
-- **Progressive complexity**: Quick / Standard / Complex workflows based on change size and risk.
+- **Progressive complexity**: Native for routine work, Compact or Full SDD after activation, and a roadmap for Complex work.
 - **Layered rules**: core collaboration rules stay in `rules/`; stack-specific practices live in Java/Go/Python/Frontend packs.
 - **Context-budget policy**: SessionStart injects only L0 safety and summaries; commands load rules, packs, and knowledge on demand.
 - **Two-stage review**: first check implementation against the spec, then review code quality.
 - **Knowledge flywheel**: project experience is archived into knowledge files and reused later.
-- **Audit trail**: Quick Compact records evidence in `quick-card.md`; other modes use `log.md` and summaries.
+- **Audit trail**: Compact SDD records evidence in `quick-card.md`; other modes use `log.md` and summaries.
 - **Safety rails**: money, permission, and state-transition changes require human confirmation.
 
 The framework definitions are in [`docs/harness-engineering.md`](docs/harness-engineering.md) and [`docs/loop-engineering.md`](docs/loop-engineering.md).
@@ -58,11 +66,11 @@ The context-budget policy is split across four layers:
 | Layer | Files | Responsibility | Not responsible for |
 |-------|-------|----------------|---------------------|
 | Hook | `hooks/hooks.json`, `hooks/session-start` | Wake the framework, inject L0 safety, warn about stale context, show active-change summaries | Command-level routing or loading packs/knowledge |
-| Prompt | `agents/copilot-prompt.md` | Define what each command loads and when | Machine-maintained state |
+| Workflow | `agents/router.md`, `agents/workflows/` | Route commands and load the relevant workflow | Machine-maintained state |
 | Templates | `changes/templates/*.md` | Long-lived document structure and review gates | Runtime facts |
 | State | `.ai_code_copilot/.copilot-state.json` | `frameworkVersion`, `frameworkCommit`, matched packs, sync timestamps, context freshness | User workflow preferences |
 
-For Quick Compact, SessionStart reads validated metadata from `quick-card.md`; other modes use `summary.md`. If the applicable source is malformed, SessionStart falls back to a warning and the command flow reads the full change documents later. Log compression thresholds are configurable in `.ai_code_copilot/config.json` under `logCompression`. Python 3 is required for automatic hook registration and the pre-tool guardrail. Without it, installation reports degraded capability and requires Python installation followed by reinstall. An already configured SessionStart can still emit L0 safety rules without freshness and active-change summaries.
+For Compact SDD, SessionStart reads validated metadata from `quick-card.md`; other modes use `summary.md`. If the applicable source is malformed, SessionStart falls back to a warning and the command flow reads the full change documents later. Log compression thresholds are configurable in `.ai_code_copilot/config.json` under `logCompression`. Python 3 is required for automatic hook registration and the pre-tool guardrail. Without it, installation reports degraded capability and requires Python installation followed by reinstall. An already configured SessionStart can still emit L0 safety rules without freshness and active-change summaries.
 
 **Codex input note:** type command names without a leading slash, such as `finish <change>` or `archive <change>`. 不要输入 /archive in Codex: the client treats it as "archive this session" before ai-code-copilot can handle it. If `/finish` is intercepted or ignored, use `finish <change>` instead.
 
@@ -146,22 +154,21 @@ ai-code-copilot is the default delivery orchestrator. Superpowers is an explicit
 
 ## Progressive Complexity
 
-Every activated request is classified before framework-guided work begins:
+| Path | When to use | Records |
+|------|-------------|---------|
+| **Native** | Ordinary low-risk work that can be verified directly | Existing project evidence |
+| **Compact SDD** | Activated work within the Compact boundary | `quick-card.md` |
+| **Full SDD** | Material risk, work outside the Compact boundary, or multiple delivery or review units | Full records with a confirmed Spec. Add a roadmap for Complex work. |
 
-| Level | When to use | Flow |
-|-------|-------------|------|
-| **Quick** | Less than one day, fewer than five files, no cross-module work | scope note -> quick-card -> confirmation -> implementation -> `/review` -> `/finish` |
-| **Standard** | One to five days, or when explicitly requested | `/brainstorm` -> `/propose` -> `/apply` -> `/review` -> `/finish` |
-| **Complex** | More than five days, or across three or more modules | `/brainstorm` -> roadmap -> split into Standard subprojects |
+The authoritative Compact file limit is `tiers.compact.maxFiles` in `config/workflow-policy.json` (currently 5 implementation files). Framework records are excluded from that count. Full risk always overrides size.
 
-When uncertain, the framework defaults to Standard.
+On first initialization, the command table gives a working directory per detected module. Use project scripts, CI, or contributor instructions when available. The table provides pack suggestions for other cases.
 
-Task size (Quick / Standard / Complex) describes delivery scope; record mode (Compact / Full) describes evidence persistence. The authoritative Compact boundary is `tiers.compact.maxFiles` in `config/workflow-policy.json` (currently 5 implementation files); framework records do not consume this implementation-file budget. Full risk always overrides size.
+### Record modes and Issue contract
 
-### Quick record modes and Issue contract
-
-- **Quick Compact** is limited to a single-purpose, single-commit change touching at most five files, with no API, database, dependency, CI, deployment, production, generated-artifact, security, permission, authentication, sensitive-data, state-machine, or cross-module rule impact, and it must have executable verification plus direct rollback. It uses `quick-card.md` as its single record source. If any condition stops being true at runtime, it automatically upgrades to Quick Full before work continues.
-- **Quick Full** is the default when Compact eligibility is uncertain or unmet. Its record set is `quick-card.md` + `log.md` + `summary.md`.
+- **Compact SDD** uses `quick-card.md` as its single record source. The router and workflow policy define eligibility, including executable verification and direct rollback.
+- **Full SDD** uses confirmed `spec.md`, `tasks.md`, `test-spec.md`, `log.md` and `summary.md`. When Compact no longer qualifies, preserve its contract and evidence and follow the Full SDD promotion flow.
+- **Historical Quick Full** records use `quick-card.md` + `log.md` + `summary.md`. Read the original records when resuming or auditing a historical change.
 - At the start, the workflow parses or asks once for `parentIssue`, reads its overall requirement when present, and links the work as a native sub-issue when GitHub supports the relationship.
 - At the lifecycle gate selected by `issuePolicy`, the workflow must automatically create one `workIssue`, or validate and reuse the recorded open `workIssue`. New projects use `on-publish`; `manual` never auto-creates.
 - Branches must use `type/scope`; commits must use `type(scope): description`.
@@ -220,7 +227,7 @@ Goal: implement task by task, with evidence after each step.
 - Execute tasks one by one, or in a controlled batch when requested.
 - After each task, show verifiable evidence such as build output, test output, or curl results.
 - Avoid evidence-free claims such as "should be fine".
-- Write decisions, issues, and knowledge discoveries to the current record source: Quick Compact uses `quick-card.md`; Quick Full/Standard/Complex use `log.md` and `summary.md`.
+- Write decisions, issues, and knowledge discoveries to the current record source: Compact SDD uses `quick-card.md`; Full SDD use `log.md` and `summary.md`.
 - Create commits such as `feat(scope): concise description` or `fix(scope): concise description`.
 
 Branches use the strict `type/scope` form. Commit messages use the strict Conventional Commits form `type(scope): description`. Put Issue references in the body or PR.
@@ -254,15 +261,15 @@ Goal: verify, push, create a PR, and—when a work Issue exists—close only it 
 - `finishMode=auto-pr`: push and create PR automatically.
 - `finishMode=manual`: output commands and PR body only. These modes control PR handoff only, not Issue creation.
 - PR body includes Summary, Test Evidence, Risk, and AI Collaboration. It includes `Closes #<workIssue>` only when a work Issue exists, and `Refs #<parentIssue>` when a parent exists.
-- Record finish results in `quick-card.md` for Quick Compact. Quick Full writes finish evidence to `log.md` and updates `summary.md` to `status: finished`; Standard/Complex use their full record set.
-- Quick Compact does not require `log.md` or `summary.md`.
+- Record finish results in `quick-card.md` for Compact SDD. Full SDD writes finish evidence to `log.md` and updates `summary.md` to `status: finished`.
+- Compact SDD does not require `log.md` or `summary.md`.
 - If `Knowledge candidates` exist in `log.md`, ask whether to write them to `knowledge/` now, skip, or continue into archive.
 - For Complex sub-projects, generate `log.summary.md` during `/finish` so downstream sessions can start without waiting for `/archive`.
 
 ### 7. `/archive` - Knowledge Capture
 
 - In Codex, trigger this flow with `archive <change>` or natural language. 不要输入 /archive because Codex uses that slash command to archive the current session.
-- Select the source by `recordMode`: extract from `quick-card.md` for Quick Compact, or from `log.md` for Quick Full/Standard/Complex.
+- Select the source by `recordMode`: extract from `quick-card.md` for Compact SDD, or from `log.md` for Full SDD.
 - Confirm each entry before writing it to `knowledge/`.
 - Move the change directory to `changes/archives/`.
 - Load relevant knowledge automatically in future proposals.
@@ -275,12 +282,12 @@ Goal: verify, push, create a PR, and—when a work Issue exists—close only it 
 | `/init` | initialize project, analyze structure, setup | Detect the project and configure collaboration context | `.ai_code_copilot/` |
 | `/brainstorm` | discuss first, analyze options, design exploration | Clarify direction before writing specs | `design-brief.md` |
 | `/propose` | implement this, add feature, add API, optimize, refactor | Define what changes and how | `spec.md` + `tasks.md` |
-| `/apply` | start coding, continue implementation | Implement task by task with verification evidence | Quick Compact: code + `quick-card.md`; Quick Full/Standard/Complex: code + `log.md`/`summary.md` |
+| `/apply` | start coding, continue implementation | Implement task by task with verification evidence | Compact SDD: code + `quick-card.md`; Full SDD: code + `log.md`/`summary.md` |
 | `/review` | review this, check code | Check spec compliance and code quality | review report |
 | `/fix` | fix bug, change this, investigate issue | Fix review findings or bugs, then review again | code fix |
 | `/fix-ci` | CI failed, Actions failed, fix CI | Repair CI failures with local reproduction where possible | code fix + `log.md` |
 | `/finish` | finish, open PR, create PR | Verify, push, open PR, close `workIssue`, and reference `parentIssue` | PR + mode-specific record source |
-| `/test` | write tests, add unit tests, run coverage | Red/Green testing with coverage gate | tests |
+| `/test` | write tests, add unit tests, run coverage | Red/Green testing, with coverage targets from project rules or test-spec | tests |
 | `/archive` | archive, capture knowledge | Save lessons and archive the change | `knowledge/` |
 
 ## Design Principles
@@ -292,7 +299,7 @@ Goal: verify, push, create a PR, and—when a work Issue exists—close only it 
 5. **Two-stage review**: spec reviewer checks requirement compliance; code-quality reviewer checks implementation quality.
 6. **Evidence before claims**: `/fix` and `/apply` must show build/test output before claiming success.
 7. **GitHub-measurable work**: `/finish`, PR templates, and GitHub metrics rules make issues, tests, CI, and risk data collectible.
-8. **Current-mode record source**: Quick Compact keeps decisions, evidence, and review results in `quick-card.md`; Quick Full/Standard/Complex use `log.md`/`summary.md`.
+8. **Current-mode record source**: Compact SDD keeps decisions, evidence, and review results in `quick-card.md`; Full SDD use `log.md`/`summary.md`.
 9. **Knowledge flywheel**: `/finish` can capture knowledge candidates early; `/archive` remains the recommended cleanup and deeper knowledge path.
 
 ## Quick Start
@@ -392,9 +399,9 @@ Project layer, created at `<project>/.ai_code_copilot/`:
 │   └── index.md                # knowledge index maintained by /archive
 └── changes/
     └── <change-name>/
-        ├── quick-card.md       # Quick Compact only record; also present in Quick Full
-        ├── log.md              # Quick Full/Standard/Complex only
-        ├── summary.md          # Quick Full/Standard/Complex active summary
+        ├── quick-card.md       # Compact SDD record source
+        ├── log.md              # Full SDD only
+        ├── summary.md          # Full SDD active summary
         ├── design-brief.md     # Standard/Complex, produced by /brainstorm
         ├── spec.md             # Standard/Complex requirement contract
         ├── tasks.md            # Standard/Complex implementation plan
@@ -409,7 +416,7 @@ The installer registers a SessionStart hook in the matching platform `settings.j
 - Money, state-transition, or permission changes require explicit human confirmation.
 - No hardcoded secrets; no sensitive data in logs.
 - Optional project-context freshness warning when `.copilot-state.json` is older than the configured threshold.
-- Optional active-change metadata when exactly one change is in progress: validated `quick-card.md` metadata for Quick Compact, otherwise `summary.md`.
+- Optional active-change metadata when exactly one change is in progress: validated `quick-card.md` metadata for Compact SDD, otherwise `summary.md`.
 
 ## Initialization and Sync
 

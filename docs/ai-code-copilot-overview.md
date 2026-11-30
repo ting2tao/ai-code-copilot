@@ -75,17 +75,17 @@ Native -> Activate -> Compact SDD -> Full SDD
 | --- | --- | --- |
 | **/init** | 自动识别你的项目，配置协作环境 | `.ai_code_copilot/` 目录 |
 | **/brainstorm** | 先聊清楚再动手，避免写错方向 | `design-brief.md` |
-| **/propose** | 写规格说明书，明确改什么、怎么改 | Standard/Complex：spec/tasks/test-spec；Quick Compact：仅 `quick-card.md`；Quick Full：`quick-card.md` + `log.md` + `summary.md` |
-| **/apply** | 按合同逐个 task 编码，每个都有证据验证 | Quick Compact：代码 + `quick-card.md`；Quick Full：代码 + `log.md`；Standard/Complex：代码 + 完整记录集 |
+| **/propose** | 写规格说明书，明确改什么、怎么改 | Standard/Complex：spec/tasks/test-spec；Compact SDD 使用 `quick-card.md`，Full SDD 使用 spec/tasks/test-spec/log/summary |
+| **/apply** | 按合同逐个 task 编码，每个都有证据验证 | Compact SDD 更新 `quick-card.md`，Full SDD 更新 `log.md` 和 `summary.md` |
 | **/review** | 先查有没有按 spec 实现，再查代码质量 | 审查报告 |
 | **/fix** | review 发现问题就修，修完再审 | 修复代码 |
-| **/test** | Red/Green 循环，覆盖率 ≥ 80% | 测试用例 |
+| **/test** | Red/Green 循环，覆盖率按项目规则或 test-spec | 测试用例 |
 | **/archive** | 把踩过的坑沉淀成知识，下次自动加载 | `knowledge/` |
 
 ## Quick 与 GitHub 合同
 
-- **Quick Compact**：仅限 ≤2 文件、单一目的、单 commit，无 API/DB/依赖/CI/部署/generated artifact、安全、权限、认证、敏感信息、状态机或跨模块规则影响，并具备可执行验证与直接回滚；`quick-card.md` 是唯一记录源。条件变化时自动升级为 Quick Full。
-- **Quick Full**：Compact 条件不满足或无法确认时使用，记录集为 `quick-card.md` + `log.md` + `summary.md`。
+- **Compact SDD** 以 `quick-card.md` 为唯一记录源。超出 router 和 policy 定义的边界（包括可执行验证与直接回滚）时进入 **Full SDD**，保留原合同和验证证据。
+- **Full SDD** 使用 spec/tasks/test-spec、`log.md` 和 `summary.md`。历史 Quick Full 可通过原 Quick Card、log 和 summary 恢复。
 - 开始时解析或询问 `parentIssue` 并读取整体需求；到达 `issuePolicy` 门禁后自动创建唯一 `workIssue`，或校验并复用已记录的 open work Issue。GitHub 支持时建立 native sub-issue。
 - 分支固定为 `type/scope`，commit 固定为 `type(scope): description`。
 - 有工作 Issue 时 `/finish` 只用 `Closes #<workIssue>`；`manual`/no-Issue 省略 closing keyword；父级始终仅使用 `Refs #<parentIssue>`。

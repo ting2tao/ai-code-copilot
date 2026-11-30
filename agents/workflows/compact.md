@@ -2,6 +2,8 @@
 
 Compact SDD 使用现有 `quick-card.md`，`recordMode: compact`。它适用于小型但需要持久化、commit、PR、跨会话或审计证据的变更。
 
+按 `config/workflow-policy.json` 的 `tiers.compact`、`tiers.full` 和 `promotion` 判断边界。Compact 使用单一目的、单一提交、可执行验证和直接回滚；超出边界时采用下方的 Full 升级流程。
+
 ## Required record
 
 `quick-card.md` 必须包含 Goal、文件、Non-goals、Acceptance、Agent Harness、Goal Contract、风险/回滚、GitHub lifecycle、Execution/Commit/Review/Finish records。
@@ -46,8 +48,8 @@ stop edits -> capture Native contract/diff/evidence -> create quick-card.md -> c
 超过 compact 边界、material Reverse Sync、Important/Critical correction、durable knowledge、open/accepted risk 或多个 review unit 时：
 
 ```text
-stop edits -> create log.md and summary.md -> copy existing evidence from quick-card.md -> set recordMode: full -> recompute confirmation hash -> request confirmation if material -> resume
+stop edits -> create the Full SDD records -> copy existing evidence from quick-card.md -> record promotion provenance -> recompute confirmation hash -> request confirmation if material -> validate Full record -> resume
 ```
 
 Quick Card 保留原始合同和 Promotion record。活动变更不得自动降级。
-升级生成的 Full artifacts 必须引用 Quick Card 或新建的已确认 Full Spec，并固定真实 upstream hash；升级后运行 artifact checker，失败时不得恢复编辑。
+Full Spec 引用 design brief（Complex 可引用 roadmap），其余 Full artifacts 按 policy 连接到 Spec 或指定上游。原 Quick Card 保留，晋升来源和验证证据写入 Full log，固定真实 upstream hash；升级后运行 artifact checker，失败时不得恢复编辑。

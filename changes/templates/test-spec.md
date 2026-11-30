@@ -14,7 +14,7 @@ upstreamHash: pending
 
 > **关联 Spec**：`spec.md`
 > **Red/Green 铁律**：新增或修正测试必须先验证 RED（测试确实失败），再实施代码使其 GREEN。跳过 RED 的测试视为无效。
-> **覆盖率门禁**：默认 statement ≥ 80%，branch ≥ 70%；如项目规则另有约定，以 `.ai_code_copilot/rules/project-context.md` 为准。
+> **覆盖率门禁**：使用项目规则或本规格明确的门槛。
 
 ---
 
@@ -121,7 +121,7 @@ upstreamHash: pending
 
 | 模块/文件 | Statement | Branch | 说明 |
 |-----------|-----------|--------|------|
-| `{module or file}` | ≥ 80% | ≥ 70% | `{notes}` |
+| `{module or file}` | {statement target} | {branch target} | `{notes}` |
 
 ---
 

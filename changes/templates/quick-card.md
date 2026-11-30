@@ -10,7 +10,7 @@ upstream: none
 upstreamHash: none
 change: "{change-name}"
 status: proposed
-recordMode: compact # compact | full
+recordMode: compact
 promotedFrom: none # none | native
 specHash: "{sha256}"
 parentIssue: none # none | "#123" | URL
@@ -66,8 +66,8 @@ branch: "type/scope"
 
 | 项 | 内容 |
 |----|------|
-| Goal | {这次 Quick 循环要达成的目标} |
-| Done Signal | {判断完成的命令输出、日志、截图或人工确认} |
+| Goal | 见「1. 目标」 |
+| Done Signal | 见「4. 验收方式」和「5. Agent Harness」 |
 | Guardrails | {不能用什么方式假完成；无则填"无"} |
 | Fallback | {失败时如何降级、停机或找人确认} |
 | Memory | {有经验沉淀时写入哪里；无则填"无"} |
@@ -86,7 +86,7 @@ branch: "type/scope"
 
 ## Execution record
 
-> compact 模式这些表是唯一证据源；full 模式证据写入 log.md 和 summary.md，Quick Card 只保留索引与摘要。
+> Compact 模式这些表是唯一证据源。升级后保留本卡的合同和已有证据，后续工作记入 Full SDD 日志。
 > 每次 `/apply` 或 `/fix` 都追加实际 command、exit code、output summary 与对应 Loop Evidence。
 
 | command | exit code | output summary | Loop Evidence |
