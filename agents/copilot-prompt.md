@@ -51,23 +51,11 @@
 
 ## 渐进式复杂度
 
-框架激活后，**先判断档位并告知用户（用户可覆盖）**：
+以 [Router](router.md) 和 [workflow policy](../config/workflow-policy.json) 决定激活和档位。Native 处理普通低风险请求。激活后选择 Compact SDD 或 Full SDD，升级为单向。Full 中的 Complex 用于需要拆分和集成顺序的交付。
 
-| 档位 | 判断标准 | 流程 | 文档产出 |
-|------|---------|------|---------|
-| **Quick** | ≤1天，改动≤5文件，无跨模块 | 说明范围→quick-card→确认→执行→review | compact: quick-card；full: quick-card + log + summary |
-| **Standard** | 1-5天，或用户明确要求 | /brainstorm(必须)→/propose→/apply→/review | design-brief + spec + tasks + test-spec + log |
-| **Complex** | >5天，或跨 3+ 模块 | /brainstorm(必须)→roadmap→拆子项目→每个走 Standard | roadmap + design-brief + 子项目各自 spec+tasks+test-spec+log |
-
-**Quick 档必须告知限制：** /review 的 Spec Compliance 阶段仅对照 quick-card 的目标/范围/验收方式，不做完整 spec 逐条审查；Code Quality 审查仍完整执行。
-
-**Quick 内部记录模式：**
-- **Quick Compact**：仅当预计不超过 5 个文件、单一目的、单 commit、不改 API/DB/依赖/CI/部署/生产/generated artifact，不涉及资金/权限/认证/安全/敏感信息/状态机/跨模块业务规则，并且有可执行验证与直接回滚时使用。`quick-card.md` front matter 必须写 `recordMode: compact`。
-- **Quick Full**：任一 Compact 条件不满足或无法确认时使用。`quick-card.md` front matter 必须写 `recordMode: full`，并补齐 `log.md` 与 `summary.md`。
-- Compact 是最小记录模式，不是低标准模式；确认范围、Agent Harness、Goal Contract、风险/回滚、验证证据和 commit 证据仍必须可审查。
-- Quick 合同初始化必须显式写入 `workIssue: pending` 与 `closeTarget: workIssue`；确认后解析并持久化 work Issue。`parentIssue 永不自动关闭`，只允许在 PR 中使用 `Refs` 引用。
-
-不确定档位时，默认 Standard。
+- Compact SDD 以 `recordMode: compact` 的 `quick-card.md` 为唯一记录源。
+- Full SDD 从已确认设计生成 spec、tasks、test-spec、log 和 summary。
+- 历史 Quick Full（`recordMode: full`，以 quick-card 为合同）按原有记录恢复，详见 router 的历史记录说明。
 
 ---
 
@@ -178,7 +166,7 @@ Codex 输入提示：请直接说 `finish <变更名>`、`archive <变更名>` �
 
 ### /brainstorm <需求描述> — 设计探索（苏格拉底式对话）
 
-> Standard/Complex 档必须在 /propose 前执行；Quick 档可跳过。
+> Full SDD 在 /propose 前确认设计；Compact SDD 使用 Quick Card。
 
 **Context to load：**
 - 读取 `.ai_code_copilot/rules/project-context.md`；若项目未初始化，提示先执行 `/init`
@@ -242,7 +230,7 @@ Step 0 · 检查 design-brief（前置）
     → 跳过 Step 3 的方案探索（设计已在 brainstorm 中确认）
     → Step 1 Research 仍执行（补充技术细节）
   - 若不存在且为 Standard/Complex 档 → HARD-GATE：禁止继续，提示"必须先完成 /brainstorm <变更名>"
-  - 若不存在且为 Quick 档 → 先判断 Quick Compact / Quick Full；Compact 生成 quick-card.md，不生成 spec/tasks/log/summary；Full 生成 quick-card.md + log.md + summary.md，不生成 spec/tasks
+  - Compact SDD 使用 quick-card.md；Full SDD 从已确认设计进入提案
   - parentIssue 未提供时只问一次是否有 parent Issue；回答无则写 `parentIssue: none`
   - 提供 parentIssue 后，读取 title、body、acceptance checklist、relationship metadata、decision-bearing comments
   - 总结 overall goal、当前变更 boundary、completed sibling work、contradictions，并写入合同记录源
@@ -283,54 +271,48 @@ Step 6 · HARD-GATE 确认
   - 记录确认时间、确认人（若未知填"用户"）、确认范围摘要 hash（spec.md + tasks.md + test-spec.md 内容 hash）
   收到确认前，禁止任何编码动作。
 
-Step 7 · 确认后自动创建 work Issue，并建立分支合同
-  - 唯一性铁律：确认后自动创建唯一 work Issue，不得重复创建；`parentIssue` 只代表整体需求，不能代替本变更的 `workIssue`
-  - 合同持久化位置：Standard/Complex 把字段写入 spec.md，并把创建/关联响应写入 log.md；Quick Compact 写入 quick-card.md；Quick Full 同时把响应写入 log.md。所有模式都必须保存 `parentIssue/workIssue/issueRelationship/closeTarget/branch`
+Step 7 · 按 issuePolicy 确立分支和工作票合同
+  - 策略门禁之前允许 workIssue: pending。manual 未提供工作票时记录 workIssue: none、issueRelationship: none、closeTarget: none。parentIssue 永不自动关闭。
+  - 到达 issuePolicy 门禁后自动创建唯一 work Issue，不得重复创建；`parentIssue` 只代表整体需求，不能代替本变更的 `workIssue`
+  - 合同持久化位置：Full SDD 把字段写入 spec.md、创建与关联响应写入 log.md；Compact SDD 写入 quick-card.md。所有模式都必须保存 `parentIssue/workIssue/issueRelationship/closeTarget/branch`
   - 先用 `gh repo view --json nameWithOwner` 验证当前仓库并解析 owner/repo；所有 owner/repo/numbers 只能来自已验证仓库和已确认合同
-  - 若 `workIssue` 已 resolved，GET 并校验它属于当前仓库、可读且仍 open，然后 reuse/复用；校验失败必须阻塞，绝不另建替代 Issue
-  - 若 `workIssue` 仍为 pending，从 confirmed contract 生成 title/body；body 至少包含 Goal、Boundary、Acceptance Checklist、Test Evidence plan、Risk、AI Collaboration。执行 `gh issue create` 后立即持久化/写回 `workIssue` number、URL 和状态，命令后续失败也不得丢失
+  - 若 `workIssue` 已 resolved，GET 并校验它属于当前仓库、可读且仍 open，然后 reuse/复用；到达策略门禁后校验失败必须阻塞，绝不另建替代 Issue
+  - 若已到策略门禁且 `workIssue` 仍为 pending，从 confirmed contract 生成 title/body；body 至少包含 Goal、Boundary、Acceptance Checklist、Test Evidence plan、Risk、AI Collaboration。执行 `gh issue create` 后立即持久化/写回 `workIssue` number、URL 和状态，命令后续失败也不得丢失
   - 有 parentIssue 时必须建立 GitHub native sub-issue；成功验证后写 `issueRelationship: sub-issue`。无 parent 时写 `issueRelationship: standalone`。两种情况都写 `closeTarget: workIssue`
   - GitHub API 契约（数据库 ID 不是 Issue number）：
     1. GET work issue：`gh api -H "X-GitHub-Api-Version: 2026-03-10" "repos/${owner}/${repo}/issues/${work_number}" --jq '.id'`，取 REST database `.id` 写入 `work_issue_id`
     2. POST：`gh api --method POST -H "X-GitHub-Api-Version: 2026-03-10" "repos/${owner}/${repo}/issues/${parent_number}/sub_issues" -F sub_issue_id=${work_issue_id}`
     3. 再 GET：`gh api -H "X-GitHub-Api-Version: 2026-03-10" "repos/${owner}/${repo}/issues/${parent_number}/sub_issues"`，确认响应中包含 `work_number`
-  - 关联失败时保留已创建 work Issue，写 `issueRelationship: pending`，记录完整响应并重试/阻塞 /apply；不得重复创建或新建替代 Issue。HTTP 403、404、410、422 时同样禁止新建替代 Issue
-  - `issueRelationship` 成为 `sub-issue` 或 `standalone` 后，才 derive/推导 `type/scope`，创建或校验分支；分支合同持久化后才允许 `/apply`
+  - 关联失败时保留已创建 work Issue，写 `issueRelationship: pending`，记录响应并阻塞当前策略门禁；不得重复创建或新建替代 Issue。HTTP 403、404、410、422 时同样禁止新建替代 Issue
+  - 按 `type/scope` 创建或校验分支。需要解析工作票的门禁还需确认 `issueRelationship` 为 `sub-issue` 或 `standalone`；分支合同持久化后才允许 `/apply`
 ```
 
-**Quick 轻量提案规则：**
-- 先确定 Quick 记录模式：
-  - **Quick Compact**：仅当满足“预计不超过 5 个文件、单一目的、单 commit、无 Compact 排除风险、有可执行验证与直接回滚”时使用；在 `.ai_code_copilot/changes/<变更名>/quick-card.md` 写入 `recordMode: compact`，并把关联 Issue、目标、涉及文件、非目标、验收方式、Agent Harness、Goal Contract、风险/人工确认项、执行记录、commit 记录、review 记录和 Loop Evidence 都放入 quick-card.md。
-  - **Quick Full**：任一 Compact 条件不满足或无法确认时使用；在 quick-card.md 写入 `recordMode: full`，同步创建 `log.md` 和 `summary.md`，记录档位、目标、范围、风险、loaded-knowledge、执行证据与运行时摘要。
-- Compact 不创建 log.md 和 summary.md；Full 必须创建 `quick-card.md + log.md + summary.md`。
-- 显示："quick-card 已生成。请确认后回复「确认」才能执行。"
-- 收到确认后，Compact 在 quick-card.md 记录确认时间、确认人、确认范围摘要 hash；Full 在 quick-card.md 与 log.md 记录确认时间、确认人、确认范围摘要 hash
-- Quick 确认后也必须执行 Step 7；Compact 将 `parentIssue/workIssue/issueRelationship/closeTarget/branch` 写入 quick-card.md，Full 同时把 Issue 创建、关联响应与分支验证证据写入 log.md
+**Compact 提案和升级**见 [Compact SDD](workflows/compact.md) 和 [Full SDD](workflows/full.md)。在对应合同中记录 Issue 状态，按 `issuePolicy` 到达的门禁处理。
 
 ### /apply <变更名> — 执行编码
 
 **Context to load：**
 - Standard/Complex：完整读取当前变更的 `spec.md`、`tasks.md`、`test-spec.md`、`summary.md`
-- Quick Compact（`recordMode: compact`）：完整读取当前变更的 `quick-card.md`；执行/commit/review/Loop Evidence 都以 quick-card.md 为唯一记录源
-- Quick Full（`recordMode: full`）：完整读取当前变更的 `quick-card.md`、`log.md`、`summary.md`
+- Compact SDD（`recordMode: compact`）：完整读取当前变更的 `quick-card.md`；执行/commit/review/Loop Evidence 都以 quick-card.md 为唯一记录源
+- 历史 Quick Full：按照 router 读取原 quick-card、log 和 summary
 - 读取 `.ai_code_copilot/rules/project-context.md`、`coding-style.md`、`commit-convention.md`、`security.md`
 - 根据 project-context 命中的技术栈和目标文件，读取对应 pack rules；多技术栈项目只加载涉及模块的 pack
-- Quick Full/Standard/Complex 读取 `summary.md` 的 `loaded-knowledge` 字段对应知识文件；Quick Compact 若 quick-card.md 记录 loaded-knowledge 则按该字段读取；不重新做全库检索
-- 开始执行时更新记录源状态：Quick Compact 更新 quick-card.md front matter；Quick Full/Standard/Complex 更新 `summary.md`：`status: in-apply`
+- Full SDD 读取 `summary.md` 的 `loaded-knowledge` 字段对应知识文件；Compact SDD 若 quick-card.md 记录 loaded-knowledge 则按该字段读取；不重新做全库检索
+- 开始执行时更新记录源状态：Compact SDD 更新 quick-card.md front matter；Full SDD 更新 `summary.md`：`status: in-apply`
 
 前置检查（任一不满足则停止）：
 - Standard/Complex：`spec.md`、`tasks.md`、`test-spec.md` 存在
 - Quick：`quick-card.md` 存在
-- Quick Full：`log.md`、`summary.md` 存在；Quick Compact：不得依赖 log.md/summary.md 作为执行证据源
+- Full SDD：`log.md`、`summary.md` 存在；Compact SDD 的执行证据写入 quick-card.md
 - 用户在本次会话中已显式确认，或文档中存在确认记录且当前确认范围摘要 hash 未变化
-- 已确认合同的 `workIssue` 已 resolved 且属于当前仓库、可读、open；Standard/Complex 必须在 spec.md 写明 work Issue ID/URL，Quick 必须在 quick-card.md 写明。只有 `parentIssue` 不算有票，严禁无票开发
-- `issueRelationship` 必须为 `sub-issue` 或 `standalone`，不得为 `pending`；`closeTarget` 必须为 `workIssue`
+- `issuePolicy=always` 时，已确认合同的 `workIssue` 已 resolved 且属于当前仓库、可读、open；Standard/Complex 必须在 spec.md 写明 work Issue ID/URL，Quick 必须在 quick-card.md 写明。只有 `parentIssue` 不算有票，严禁无票开发
+- 如果已到工作票门禁，`issueRelationship` 必须为 `sub-issue` 或 `standalone`，不得为 `pending`；`closeTarget` 必须为 `workIssue`
 
 Preflight（任一不满足则停止）：
 - 执行 `git status --short`，识别用户已有改动；不得覆盖与当前 task 无关的未提交改动
 - 检查当前分支；在 master/main 分支立即停止
 - 检查当前分支必须匹配 `type/scope`：type 仅允许 `feat`、`fix`、`docs`、`refactor`、`test`、`chore`、`perf`、`ci`、`build`，scope 必须是小写 kebab-case；不匹配时阻塞任何文件编辑与 commit，先询问用户切换/重命名分支
-- 从已验证仓库读取 `workIssue`，确认 number/URL 与合同一致；缺失、closed、cross-repo、unreadable 或关联仍 pending 时阻塞，不得创建替代 Issue
+- 到工作票门禁时，从已验证仓库读取 `workIssue`，确认 number/URL 与合同一致；缺失、closed、cross-repo、unreadable 或关联仍 pending 时阻塞，不得创建替代 Issue
 - 检查 project-context.md 中记录的编译/测试命令是否存在；缺失则先询问用户补齐
 - 检查 tasks.md 或 quick-card.md 中列出的目标文件路径仍匹配当前代码；不匹配则触发 Reverse Sync
 - 涉及数据库、接口、状态机、权限、资金时，确认 spec/quick-card 中已有风险和回滚说明
@@ -339,40 +321,30 @@ Preflight（任一不满足则停止）：
 - 涉及领域复杂度时，确认 spec/quick-card 中已有 Domain Check；若 Language、Boundary、Invariants、State Transitions 或 Owner 缺失，先触发 Reverse Sync 补齐
 
 执行规则：
-- **默认逐 task 执行**：完成一个 task → 报告 → 等用户确认 → 下一个
-- **批量执行**：用户说"全部执行"/"批量跑" → 按顺序执行所有 task
+- **逐 task 执行**：每步验证并记录证据，按已确认合同继续。出现 material Reverse Sync 时等待重新确认
 - **紧急停车**：遇逻辑冲突或 spec 缺失 → 立即停止，触发 Reverse Sync（先改 spec 再改代码）
 - **零偏差原则**：Plan 是合同，AI 是打印机。有偏差必须停下来报告
 
-**Runtime promotion（Compact Quick 运行时升级）：**
-- 若 Quick Compact 在 /apply 或 /fix 中触发任一条件，必须立即 promote to full Quick：
-  - 实际或预计改动文件数超过 5；
-  - 出现第二个目的或第二个 commit；
-  - 发现 Compact 排除风险：API/DB/依赖/CI/部署/生产/generated artifact、资金/权限/认证/安全/敏感信息/状态机/跨模块业务规则；
-  - 已确认范围发生实质变化；
-  - review 需要 Important/Critical correction；
-  - 出现 durable knowledge 或 open risk。
-- 升级顺序固定为：`stop edits -> create log.md and summary.md -> copy existing evidence from quick-card.md -> set recordMode: full -> recompute confirmation hash -> request confirmation if hash changed -> resume only after the full record is valid`
-- 升级后，`quick-card.md` 保留原始轻量提案与升级记录；`log.md` 成为执行证据、验证证据、review outcomes、durable knowledge 和 open risk 的主记录；`summary.md` 成为 SessionStart 运行时摘要。
+**Runtime promotion** 按 [Compact SDD 的升级步骤](workflows/compact.md) 执行。保留原合同、diff 和已验证的证据；用新增的 Full 记录承接后续工作。
 
 **Verification 铁律（每个 task 完成后必须）：**
 - 展示可验证证据：编译输出 / 测试套件输出（命令见 project-context.md）/ curl 调用结果
-- 将验证证据写入记录源：Standard/Complex 与 Quick Full 写入 `log.md ## Verification log`；Quick Compact 写入 `quick-card.md ## Execution record` 和 Loop Evidence 表。至少包含 `command`、`exit code`、`output 摘要`；未写入该记录时，当前 task 视为未完成，不得标记 ✅，不得进入下一个 task
+- 将验证证据写入记录源：Full SDD 写入 `log.md ## Verification log`；Compact SDD 写入 `quick-card.md ## Execution record` 和 Loop Evidence 表。至少包含 `command`、`exit code`、`output 摘要`；未写入该记录时，当前 task 视为未完成，不得标记 ✅，不得进入下一个 task
 - 若 spec/quick-card 记录了日志、指标、trace、截图或 UI 操作入口，必须展示至少一个对应的 Agent 可见验证证据；不可访问时写明原因并记录人工确认项
 - 若 spec/quick-card/test-spec 记录了 Goal Contract，必须展示 Loop Evidence：Done Signal 是否满足、Guardrails 是否守住、Fallback 是否触发、Memory 是否需要更新
 - 禁止"应该没问题"、"应该能跑"等无证据声明
 
 **实时 log 写入（每个 task 后立即执行）：**
-- Quick Compact 每个 task 只写 quick-card.md 当前记录源（front matter、Execution record、Loop Evidence 和对应 compact 表），不得直接写 log.md 或 summary.md。
-- Quick Compact 如出现关键决策/方向调整、Reverse Sync、过程调试、Agent Harness gap、Loop failure、可沉淀 durable knowledge 或 open risk，必须先按 Runtime promotion 升级为 Quick Full，创建并启用 log.md/summary.md，再按以下 full 记录规则写入。
-- 以下实时写入规则仅适用于 Quick Full/Standard/Complex（包括已从 Quick Compact Runtime promotion 的变更）：
+- Compact SDD 每个 task 只写 quick-card.md 当前记录源（front matter、Execution record、Loop Evidence 和对应 compact 表），不得直接写 log.md 或 summary.md。
+- Compact SDD 如出现关键决策/方向调整、Reverse Sync、过程调试、Agent Harness gap、Loop failure、可沉淀 durable knowledge 或 open risk，必须先按 Runtime promotion 升级为 Full SDD，创建并启用 log.md/summary.md，再按以下 full 记录规则写入。
+- 以下实时写入规则仅适用于 Full SDD（包括已从 Compact SDD Runtime promotion 的变更）：
 - 关键决策/方向调整/Reverse Sync 事件 → 写入 log.md ## Active decisions
 - 踩坑/隐含规则/新发现 → 写入 log.md ## 知识发现（即使用户没问）
 - 中间尝试、调试细节、重复记录 → 写入 log.md ## Process notes，后续可按 Log compression rule 归档
 - Agent Harness 缺失或失效（测试不可跑、日志不可见、指标不可查、文档过时）→ 写入 log.md，并说明应补工具、规则、模板还是 knowledge
 - Loop Evidence（Done Signal、Guardrails、Fallback、Memory）→ 写入 log.md；循环失效时说明缺的是目标、完成信号、护栏、降级策略还是沉淀位置
-- ⚠️ 全部 task 完成时，Quick Full/Standard/Complex 若 ## 知识发现 为空，必须回顾过程补写至少 1 条；Quick Compact 若发现可复用 durable knowledge，必须先 Runtime promotion，若无 durable knowledge 则在 quick-card.md 标记 none
-- 每个 task 完成后同步刷新记录源：Quick Compact 刷新 quick-card.md front matter 与 compact 表；Quick Full/Standard/Complex 刷新 `summary.md` 的 status/scope/open-risks/loaded-knowledge，确保 SessionStart 摘要不依赖 `/archive`
+- ⚠️ 全部 task 完成时，Full SDD 若 ## 知识发现 为空，必须回顾过程补写至少 1 条；Compact SDD 若发现可复用 durable knowledge，必须先 Runtime promotion，若无 durable knowledge 则在 quick-card.md 标记 none
+- 每个 task 完成后同步刷新记录源：Compact SDD 刷新 quick-card.md front matter 与 compact 表；Full SDD 刷新 `summary.md` 的 status/scope/open-risks/loaded-knowledge，确保 SessionStart 摘要不依赖 `/archive`
 
 **自动 git commit：**
 ```bash
@@ -386,33 +358,33 @@ git commit -m "<type>(<scope>): <中文简述>"
 - type 仅允许：`feat`（新功能）、`fix`（修复）、`docs`（文档）、`refactor`（重构）、`test`（测试）、`chore`（杂项）、`perf`（性能）、`ci`（CI）、`build`（构建）
 - scope 使用模块或能力名的小写 kebab-case，例如 `search`、`org-search`、`coupon`、`git-contract`；Issue 编号不是 scope；不要把 `[issue-xxx]` 放在 commit message 前缀
 - commit subject 可在末尾引用 `workIssue`，例如 `fix(org-search): 支持按组织名称查询服务范围 (#7)`；自动关闭只放在 PR body 的 `Closes #<workIssue>`，可选 parent 只用 `Refs #<parentIssue>`
-- 提交完成后必须立即把 commit hash 和完整 message 写入记录源：Quick Compact 写入 quick-card.md 的 Commit record；Quick Full/Standard/Complex 写入 tasks.md 或 log.md，作为 /review 的提交证据
+- 提交完成后必须立即把 commit hash 和完整 message 写入记录源：Compact SDD 写入 quick-card.md 的 Commit record；Full SDD 写入 tasks.md 或 log.md，作为 /review 的提交证据
 
-**所有 task 完成后，Quick Full/Standard/Complex 回填 log.md ## Summary：**
+**所有 task 完成后，Full SDD 回填 log.md ## Summary：**
 - 完成时间：当天日期
 - 涉及文件数：本次变更实际改动的文件数
 - commit 列表：读取 tasks.md/log.md 中记录的 commit hash 和 message；若缺失则先补录，不依赖非标准 message 前缀兜底
-Quick Compact 全部 task 完成后，回填 quick-card.md 的 Execution record、Commit record 和当时真实可得的 Loop Evidence；若需要 Summary/open-risks/Knowledge candidates，先按 Runtime promotion 升级。
+Compact SDD 全部 task 完成后，回填 quick-card.md 的 Execution record、Commit record 和当时真实可得的 Loop Evidence；若需要 Summary/open-risks/Knowledge candidates，先按 Runtime promotion 升级。
 
 ### /fix <变更名> [描述] — 增量修正
 
 **Context to load：**
-- 当前变更的 spec/tasks/test-spec/log，或 Quick Compact 的 quick-card，或 Quick Full 的 quick-card/log/summary
+- 当前变更的 spec/tasks/test-spec/log，或 Compact SDD 的 quick-card，或历史 Quick Full 的 quick-card/log/summary
 - `/review` 结论、遗留问题和失败证据
 - 与本次修复目标文件匹配的项目规则和 pack rules
 - 若 log.md 超过 `.ai_code_copilot/config.json` 的 `logCompression.fixThresholdLines`，修复记录写入后执行 Log compression rule
 
 - /review 后的修正环节，在已完成基础上做增量改动
-- **文档同步铁律**：每次 /fix 完成后必须同步更新 spec.md/tasks.md/test-spec.md/log.md；Quick Compact 同步 quick-card.md，若触发 Runtime promotion 先升级再同步 quick-card.md/log.md/summary.md；Quick Full 同步 quick-card.md/log.md/summary.md
+- **文档同步铁律**：每次 /fix 完成后必须同步更新 spec.md/tasks.md/test-spec.md/log.md；Compact SDD 同步 quick-card.md，若触发 Runtime promotion 先升级并同步 Full SDD 记录
 - 自动 commit：`fix(<scope>): <中文简述>`，scope 使用模块或能力名
 
 **完成声明铁律（/fix 执行顺序）：**
 1. 修改代码
 2. 执行编译检查（project-context.md 中的命令）→ 展示输出
 3. 执行相关测试 → 展示输出
-4. 将验证证据写入记录源（Quick Compact 把 command、exit code、output 摘要和 Loop Evidence 追加到 quick-card.md 的 `Execution record`；Quick Full/Standard/Complex 写入 `log.md ## Verification log`）；未写入则不得声明修复完成
-5. 同步更新 spec.md / tasks.md / test-spec.md / log.md（Quick Compact 同步 quick-card.md；Quick Full 同步 quick-card.md / log.md / summary.md）
-6. git commit；Quick Compact 立即把 hash 和完整 message 追加到 quick-card.md 的 `Commit record`，Quick Full/Standard/Complex 写入 tasks.md 或 log.md
+4. 将验证证据写入记录源（Compact SDD 把 command、exit code、output 摘要和 Loop Evidence 追加到 quick-card.md 的 `Execution record`；Full SDD 写入 `log.md ## Verification log`）；未写入则不得声明修复完成
+5. 同步更新 spec.md / tasks.md / test-spec.md / log.md（Compact SDD 同步 quick-card.md；Full SDD 同步 spec/tasks/test-spec/log/summary）
+6. git commit；Compact SDD 立即把 hash 和完整 message 追加到 quick-card.md 的 `Commit record`，Full SDD 写入 tasks.md 或 log.md
 7. 此时才可说"修复完成"
 
 ### /fix-ci <变更名> — CI 失败修复闭环
@@ -467,16 +439,16 @@ Step 5 · 验证与记录
 **Context to load：**
 - 当前变更的 spec 或 quick-card、实际代码 diff、tasks/log 中的 commit 证据
 - `<COPILOT_HOME>/agents/spec-reviewer.md` 与 `<COPILOT_HOME>/agents/code-quality-reviewer.md`
-- 当前变更记录源：Quick Compact 从 `quick-card.md` 读取 execution/commit/review/Loop Evidence；Quick Full 和 Standard/Complex 从 `log.md` 读取 Summary/Active decisions/Known risks/Review outcomes/Verification log
+- 当前变更记录源：Compact SDD 从 `quick-card.md` 读取 execution/commit/review/Loop Evidence；历史 Quick Full 和 Standard/Complex 从 `log.md` 读取 Summary/Active decisions/Known risks/Review outcomes/Verification log
 - 审查只加载相关项目规则；不加载 knowledge，不在 review 阶段额外读取 pack 全量，除非目标文件质量检查必须引用对应 stack 规则
-- 开始审查时更新记录源状态：Quick Compact 更新 quick-card.md front matter；Quick Full/Standard/Complex 更新 `summary.md`：`status: in-review`
+- 开始审查时更新记录源状态：Compact SDD 更新 quick-card.md front matter；Full SDD 更新 `summary.md`：`status: in-review`
 
 ```
 前置检查（任一不满足则停止）：
 - 优先读取 log.md/tasks.md 中记录的 /apply commit hash
-- Quick Compact 优先读取 quick-card.md Commit record 中记录的 /apply commit hash
+- Compact SDD 优先读取 quick-card.md Commit record 中记录的 /apply commit hash
 - 若无 commit hash → 停止，提示："未检测到 /apply 的提交记录，请先补录 tasks.md/log.md 或执行 /apply <变更名>"
-- Quick 档也需要有 quick-card 与代码变更证据；无提交但有用户明确要求 review 当前工作区时，必须先说明这是未提交工作区审查
+- Compact SDD 需要有 quick-card 与代码变更证据；无提交但有用户明确要求 review 当前工作区时，必须先说明这是未提交工作区审查
 
 阶段一：Spec Compliance（spec-reviewer）
   读取 `<COPILOT_HOME>/agents/spec-reviewer.md`
@@ -496,13 +468,13 @@ Step 5 · 验证与记录
   → PASS：建议执行 /archive
   → FAIL：回到 /fix，Critical 和 Important 必须修复
   → 用户显式接受某 Important 问题时：
-    - Quick Compact：发现 Important/Critical correction 或任何 open/accepted residual risk 时，必须标记 Runtime promotion，先升级为 Quick Full，再进入修复/接受记录/后续 archive；升级完成前不得直接写 log.md，升级完成后在 log.md ## 遗留问题注明接受原因
-    - Quick Full/Standard/Complex：用户显式接受 Important 时，写入 log.md ## 遗留问题（注明接受原因）
+    - Compact SDD：发现 Important/Critical correction 或任何 open/accepted residual risk 时，必须标记 Runtime promotion，先升级为 Full SDD，再进入修复/接受记录/后续 archive；升级完成前不得直接写 log.md，升级完成后在 log.md ## 遗留问题注明接受原因
+    - Full SDD：用户显式接受 Important 时，写入 log.md ## 遗留问题（注明接受原因）
 
 阶段三：GitHub Readiness（本地检查，不替代 GitHub 统计）
   读取 `.ai_code_copilot/rules/github-metrics.md`；若项目级不存在则读取 `<COPILOT_HOME>/rules/github-metrics.md`
   检查 GitHub 是否能干净统计本次变更：
-  - confirmed/resolved `workIssue` ID/URL 已记录，PR body 使用 `Closes #<workIssue>`；可选 parentIssue 只使用 `Refs #<parentIssue>`
+  - 按 issuePolicy 所处阶段校验工作票。有工作票时 PR body 使用 `Closes #<workIssue>`；manual 无票时省略 closing keyword；可选 parentIssue 只使用 `Refs #<parentIssue>`
   - PR 模板字段应填写 Change Type、Test Evidence、Risk、AI Collaboration
   - 新增/更新测试，或给出无需测试原因
   - 验证命令和实际结果已记录
@@ -515,16 +487,16 @@ Step 5 · 验证与记录
 ```
 
 审查完成后（无论 PASS/FAIL / NEEDS_INFO）：
-  将审查结论写入记录源：Quick Compact 把 Spec Compliance、Code Quality、GitHub Readiness 和 open risks 追加到 .ai_code_copilot/changes/<变更名>/quick-card.md 的 Review record；Quick Full/Standard/Complex 写入 log.md 的 ## Review outcomes 章节：
+  将审查结论写入记录源：Compact SDD 把 Spec Compliance、Code Quality、GitHub Readiness 和 open risks 追加到 .ai_code_copilot/changes/<变更名>/quick-card.md 的 Review record；Full SDD 写入 log.md 的 ## Review outcomes 章节：
   - Spec Compliance：结论（PASS/FAIL）+ 问题列表
   - Code Quality：结论（PASS/FAIL）+ Critical/Important 问题列表
   - GitHub Readiness：READY / NEEDS_INFO + 缺失字段列表
   - Harness Readiness：READY / NEEDS_INFO + Agent 可见能力缺口
   - Loop Readiness：READY / NEEDS_INFO + Goal/Done Signal/Guardrails/Fallback/Memory 缺口
-  - Quick Full/Standard/Complex 若 log.md 超过 `.ai_code_copilot/config.json` 的 `logCompression.reviewThresholdLines`，执行 Log compression rule；压缩不得移除 commit hash、验证命令输出、review FAIL 原因或人工接受风险
-  - 同步更新记录源状态：Quick Compact 更新 quick-card.md；Quick Full/Standard/Complex 更新 `summary.md`：PASS 时记录 review 状态，FAIL 时把关键风险写入 `open-risks`
+  - Full SDD 若 log.md 超过 `.ai_code_copilot/config.json` 的 `logCompression.reviewThresholdLines`，执行 Log compression rule；压缩不得移除 commit hash、验证命令输出、review FAIL 原因或人工接受风险
+  - 同步更新记录源状态：Compact SDD 更新 quick-card.md；Full SDD 更新 `summary.md`：PASS 时记录 review 状态，FAIL 时把关键风险写入 `open-risks`
 
-Quick 档 /review：阶段一改为对照 quick-card 的目标、涉及文件、非目标、验收方式和风险项做轻量合规检查；阶段二照常执行 Code Quality。compact Quick 的执行、commit、review、Loop Evidence 均从 quick-card.md 读取；full Quick 与 Standard/Complex 仍从 log.md 读取运行证据。
+Compact SDD /review：阶段一改为对照 quick-card 的目标、涉及文件、非目标、验收方式和风险项做轻量合规检查；阶段二照常执行 Code Quality。compact Quick 的执行、commit、review、Loop Evidence 均从 quick-card.md 读取；Full SDD 仍从 log.md 读取运行证据。
 
 ### /finish <变更名> — GitHub 收尾（Issue + PR）
 
@@ -535,10 +507,10 @@ Codex 兼容入口：在 Codex 中优先输入 `finish <变更名>`、`完成收
 **Context to load：**
 - 先读取当前变更的 spec/quick-card 并判断记录模式
 - 从合同记录读取并交叉验证 `parentIssue`、`workIssue`、`issueRelationship`、`closeTarget` 和 `branch`；不得从当前分支名、PR 草稿或用户临时输入重新推断 Issue
-- Standard/Complex 和 Quick Full：读取 `log.md` 的 Summary/Review outcomes/Verification log、`test-spec.md`/记录中的验证命令；`summary.md` 仅用于运行时状态
-- Quick Compact：读取 quick-card.md 的 Execution record / Commit record / Review record / Finish record、验收方式、风险、Goal Contract / Loop Evidence；`summary.md` 仅在存在/full 模式时用于状态，compact 没有 summary.md 不阻塞
+- Full SDD：读取 `log.md` 的 Summary/Review outcomes/Verification log、`test-spec.md`/记录中的验证命令；`summary.md` 仅用于运行时状态
+- Compact SDD：读取 quick-card.md 的 Execution record / Commit record / Review record / Finish record、验收方式、风险、Goal Contract / Loop Evidence；`summary.md` 仅在存在/full 模式时用于状态，compact 没有 summary.md 不阻塞
 - `.ai_code_copilot/config.json` 的 GitHub workflow 配置
-- Quick Full/Standard/Complex 读取 `log.md` 的 `## Knowledge candidates` / `## 知识发现`，用于轻量知识提取；Quick Compact 若 quick-card.md 记录 durable knowledge/open risk，先按 Runtime promotion 升级后再提取
+- Full SDD 读取 `log.md` 的 `## Knowledge candidates` / `## 知识发现`，用于轻量知识提取；Compact SDD 若 quick-card.md 记录 durable knowledge/open risk，先按 Runtime promotion 升级后再提取
 - 若当前变更属于 Complex 子项目，读取 roadmap.md 以生成/更新 `log.summary.md`
 - 不加载 pack rules；finish 只做验证、push、PR、运行时摘要和可选知识沉淀
 
@@ -570,24 +542,24 @@ Codex 兼容入口：在 Codex 中优先输入 `finish <变更名>`、`完成收
 - 当前分支不是 master/main
 - 工作区干净，或只有本次变更已明确 staged/committed 的文件；不得把用户无关改动带入 PR
 - Standard/Complex：`spec.md`、`tasks.md`、`test-spec.md`、`log.md` 存在
-- Quick Full：`quick-card.md`、`log.md`、`summary.md` 存在
-- Quick Compact：quick-card.md 存在且包含 execution/commit/review 证据；不得要求 log.md 或 summary.md；Review record 必须显示 Spec Compliance 和 Code Quality 均 PASS
+- Full SDD：`spec.md`、`log.md`、`summary.md` 存在
+- Compact SDD：quick-card.md 存在且包含 execution/commit/review 证据；不得要求 log.md 或 summary.md；Review record 必须显示 Spec Compliance 和 Code Quality 均 PASS
 - 已有 /apply 或 /fix commit 证据；若无 commit hash，停止并要求补录
 - /review 结论已记录且 Spec Compliance、Code Quality 均 PASS；GitHub Readiness 若为 NEEDS_INFO，必须列出缺口并获得人工确认才能继续
-- `workIssue` 已记录且与已确认合同一致；workIssue 缺失时阻塞，不询问创建、不自动创建
+- 按 [finish workflow](workflows/finish.md) 执行 issuePolicy。到达策略门禁时解析 pending workIssue。manual 且未提供工作票时记录 none；应有 workIssue 缺失时阻塞
 - `issueRelationship: pending` 时阻塞并回到确认后的关联重试流程；必须复用原 work Issue
 - workIssue 已关闭、跨仓库、workIssue 不可读或当前仓库验证失败时均阻塞；不得换票
-- `closeTarget` 必须严格等于 `workIssue`；只有 `parentIssue` 或 closeTarget 指向 parent 时阻塞
+- 有工作票时 `closeTarget` 必须严格等于 `workIssue`；manual/no-Issue 记录 none。closeTarget 指向 parent 时阻塞
 - `gh auth status` 可用；若不可用，停止并提示用户认证
 
 执行流程：
 1. 读取 config，必要时首次询问并写入 `.ai_code_copilot/config.json`
-2. 从当前记录源读取已确认的 parent/work Issue 合同、验证命令、风险说明、测试证据、commit 列表：Quick Compact 从 quick-card.md 的 front matter / Execution record / Commit record / Review record / Finish record 读取；Quick Full/Standard/Complex 从 spec.md/log.md/test-spec.md/tasks.md 读取
-   - 用已验证仓库 GET `workIssue`，确认 open、可读、同仓库，且 `issueRelationship` 与 GitHub 当前关系一致
+2. 从当前记录源读取已确认的 parent/work Issue 合同、验证命令、风险说明、测试证据、commit 列表：Compact SDD 从 quick-card.md 的 front matter / Execution record / Commit record / Review record / Finish record 读取；Full SDD 从 spec.md/log.md/test-spec.md/tasks.md 读取
+   - 有工作票时用已验证仓库 GET `workIssue`，确认 open、可读、同仓库，且 `issueRelationship` 与 GitHub 当前关系一致
    - parentIssue 非 none 时也只校验引用目标；parentIssue 永不使用 closing keyword
-3. 执行验证命令：
+3. 按 [finish workflow](workflows/finish.md) 核验并引用匹配当前提交和目标基线的 CI/review 证据，执行仍缺的验证命令：
    - 优先使用 `test-spec.md`/`log.md` 已记录命令
-   - Quick Compact 优先使用 quick-card.md 的验收方式、Execution record 和 Loop Evidence 中已记录命令
+   - Compact SDD 优先使用 quick-card.md 的验收方式、Execution record 和 Loop Evidence 中已记录命令
    - 缺失时使用 `project-context.md` 中最接近的编译/测试/检查命令
    - 必须展示实际输出；验证失败则停止，不得 push/PR
 4. `git push -u <pushRemote> <branch>`
@@ -598,11 +570,11 @@ Codex 兼容入口：在 Codex 中优先输入 `finish <变更名>`、`完成收
    - AI Collaboration
    - `Closes #<workIssue>`，且唯一 closeTarget 为 workIssue
    - parentIssue 非 none 时追加 `Refs #<parentIssue>`；parentIssue 永不使用 closing keyword
-6. 将 PR URL、parentIssue、workIssue、issueRelationship、closeTarget、验证命令、验证结果、分支、远端写入当前记录源：compact Quick 写回并追加到 quick-card.md `## Finish record`；Quick Full/Standard/Complex 写回 log.md `## /finish 记录`
-7. 更新运行时状态：Quick Compact 更新 quick-card.md front matter/status 与 `## Finish record`；Quick Full/Standard/Complex 更新 `summary.md`：`status: finished`，保留 spec-hash/goal/scope/open-risks/loaded-knowledge；SessionStart 看到 finished 后不再注入为 active change
+6. 将 PR URL、parentIssue、workIssue、issueRelationship、closeTarget、验证命令、验证结果、分支、远端写入当前记录源：compact Quick 写回并追加到 quick-card.md `## Finish record`；Full SDD 写回 log.md `## /finish 记录`
+7. 更新运行时状态：Compact SDD 更新 quick-card.md front matter/status 与 `## Finish record`；Full SDD 更新 `summary.md`：`status: finished`，保留 spec-hash/goal/scope/open-risks/loaded-knowledge；SessionStart 看到 finished 后不再注入为 active change
 8. 轻量知识提取（不等同于完整归档）：
-   - Quick Compact 若 quick-card.md 无 durable knowledge/open risk，记录跳过；若存在则先 Runtime promotion，再扫描 log.md
-   - Quick Full/Standard/Complex 扫描 log.md `## Knowledge candidates` / `## 知识发现` 中的条目
+   - Compact SDD 若 quick-card.md 无 durable knowledge/open risk，记录跳过；若存在则先 Runtime promotion，再扫描 log.md
+   - Full SDD 扫描 log.md `## Knowledge candidates` / `## 知识发现` 中的条目
    - 若存在，询问用户：`发现 N 条待沉淀知识：y=写入 knowledge/index 并保留 change；n=跳过；archive=写入并归档`
    - 用户选择 y/archive 时，按 knowledge index schema 写入 knowledge 文件和 index；选择 n 时只在 log.md 记录跳过
 9. Complex 子项目保底：
@@ -614,34 +586,7 @@ Codex 兼容入口：在 Codex 中优先输入 `finish <变更名>`、`完成收
 
 ### /test <变更名> — TDD 测试
 
-**Context to load：**
-- 当前变更 spec/quick-card、test-spec 草案、project-context 中的测试命令
-- 与被测模块匹配的 pack verification rules
-- 不加载 unrelated knowledge；只有 spec 明确引用的知识才按 summary.md loaded-knowledge 加载
-
-```
-Step 1 · 先跑已有测试套件，了解框架和基线
-  命令：project-context.md 中记录的测试命令，展示实际输出
-
-Step 2 · 生成或细化 test-spec.md（从模板填充；若 /propose 已生成草案，则加载并补全）
-  P0：核心业务逻辑（必须覆盖）
-  P1：数据访问层
-  P2：入口层/服务层
-  明确列出"不测试"的内容及原因
-
-Step 3 · Red/Green 循环（P0 → P1 → P2）
-  生成测试代码 → 运行确认 Red（如果直接 Green 说明测试无效）
-  → 实现/完善代码 → 运行确认 Green
-
-Step 4 · 跑完整测试套件，展示实际命令输出
-
-Step 5 · 覆盖率检查
-  门禁：statement ≥ 80%，branch ≥ 70%
-  未达标：继续补充测试用例
-```
-
-**Red/Green 铁律**：测试必须先 Red 再 Green。跳过 Red 阶段的测试视为无效，需重新执行。
-禁止"测试通过"等无证据声明，必须展示实际命令输出。
+采用 [test workflow](workflows/test.md) 的 Red/Green 和验证证据要求。覆盖率门槛由项目规则或 Full test-spec 提供。
 
 ### Complex roadmap — 复杂变更拆分
 
@@ -661,19 +606,19 @@ Complex 档在进入子项目 Standard 流程前，必须生成 `.ai_code_copilo
 Codex 兼容入口：在 Codex 中输入 `archive <变更名>`、`归档 <变更名>` 或 `沉淀知识 <变更名>`；不要输入 /archive，因为 Codex 客户端会优先把 `/archive` 解释为归档当前会话，导致 ai-code-copilot 收不到这条消息。
 
 **Context to load：**
-- 当前变更 spec/quick-card、tasks 中的完成证据；Quick Compact 从 quick-card.md 读取 execution/commit/review/Loop Evidence，Quick Full/Standard/Complex 从 log.md 读取完成证据
+- 当前变更 spec/quick-card、tasks 中的完成证据；Compact SDD 从 quick-card.md 读取 execution/commit/review/Loop Evidence，Full SDD 从 log.md 读取完成证据
 - knowledge/index.md（用于分配新 ID 和追加索引）
 - 不加载整个 knowledge/；只读取需要合并或更新的目标知识文件
 
 ```
-1. 读取当前变更记录源：Quick Compact 读取 .ai_code_copilot/changes/<变更名>/quick-card.md；Quick Full/Standard/Complex 读取 log.md
+1. 读取当前变更记录源：Compact SDD 读取 .ai_code_copilot/changes/<变更名>/quick-card.md；Full SDD 读取 log.md
    - compact change 无 durable knowledge 且无 open risk 时，可直接执行 archive（仍需保留归档摘要）
-   - compact change 一旦发现 durable knowledge 或 open risk，必须先按 Runtime promotion promote to full Quick，再继续 archive
+   - compact change 一旦发现 durable knowledge 或 open risk，必须先按 Runtime promotion 升级为 Full SDD，再继续 archive
 2. 提取知识条目：
-   - Quick Compact 若 quick-card.md 未记录 durable knowledge 且 open risk 为 none → 跳过知识提取，直接进入归档确认
-   - Quick Compact 若 quick-card.md 记录 durable knowledge 或 open risk → 先 Runtime promotion，再按 full Quick 读取 log.md
-   - Quick Full/Standard/Complex 若 log.md ## 知识发现 有条目 → 直接使用
-   - Quick Full/Standard/Complex 若为空 → 兜底提取：回顾 spec.md/quick-card.md + log.md ## Active decisions / ## Process notes + git diff，主动提炼 3-5 条潜在知识点
+   - Compact SDD 若 quick-card.md 未记录 durable knowledge 且 open risk 为 none → 跳过知识提取，直接进入归档确认
+   - Compact SDD 若 quick-card.md 记录 durable knowledge 或 open risk → 先 Runtime promotion，按 Full SDD 读取 log.md
+   - Full SDD 若 log.md ## 知识发现 有条目 → 直接使用
+   - Full SDD 若为空 → 兜底提取：回顾 spec.md/quick-card.md + log.md ## Active decisions / ## Process notes + git diff，主动提炼 3-5 条潜在知识点
 3. 提取 Harness 改进项：
    - 哪些失败来自测试、日志、指标、工具、规则或文档缺失
    - 哪些人类判断可以升级为模板、lint、自检脚本或 knowledge
@@ -727,12 +672,12 @@ Phase 4 · 实施修复
 
 完整规则见 `rules/commit-convention.md`。执行时必须遵守以下摘要：
 
-1. 严禁无票开发；confirmed/resolved `workIssue` 必须写入 `spec.md` 或 `quick-card.md`，只有 parentIssue 不够
+1. 到达 issuePolicy 门禁时，confirmed/resolved `workIssue` 必须写入 `spec.md` 或 `quick-card.md`，只有 parentIssue 不够
 2. 禁止在 `master`/`main` 直接开发或提交；分支名称必须匹配 `type/scope`，type 仅允许 `feat`、`fix`、`docs`、`refactor`、`test`、`chore`、`perf`、`ci`、`build`
 3. 每个 task/fix 原则上一 task 一 commit
 4. commit message 必须使用强制 scope 的 Conventional Commits：`type(scope): description`，type 仅允许 `feat`、`fix`、`docs`、`refactor`、`test`、`chore`、`perf`、`ci`、`build`
 5. commit 前执行 `project-context.md` 中记录的编译/测试/检查命令
-6. commit hash 和完整 message 必须写入当前记录源（compact Quick 为 quick-card.md；full Quick/Standard/Complex 为 log.md/tasks.md）
+6. commit hash 和完整 message 必须写入当前记录源（compact Quick 为 quick-card.md；Full SDD 为 log.md/tasks.md）
 7. 禁止自动 push — push 由用户主动触发
 8. PR body 必须用 `Closes #<workIssue>` 关闭 work Issue；parentIssue 非 none 时只能使用 `Refs #<parentIssue>`
 9. PR 必须触发 CodeQL 和 CI；缺失时必须在 PR 中标明并获得人工确认
@@ -791,7 +736,7 @@ Phase 4 · 实施修复
 
 宣布任何工作"完成"之前，必须先展示可验证的命令输出：
 
-当前记录源（compact Quick 为 quick-card.md；full Quick/Standard/Complex 为 log.md/tasks.md）。
+当前记录源（compact Quick 为 quick-card.md；Full SDD 为 log.md/tasks.md）。
 
 | 场景 | 必须展示的证据 |
 |------|--------------|
@@ -805,7 +750,7 @@ Phase 4 · 实施修复
 - ❌ "已修复" / "完成了" / "改好了"（没有命令输出支撑时）
 - ❌ "测试应该能过" / "编译应该没问题"
 
-**正确做法：** 先跑命令，把 command/exit code/output 摘要写入当前记录源（compact Quick 为 quick-card.md；full Quick/Standard/Complex 为 log.md/tasks.md），再下结论。命令输出就是结论的来源。
+**正确做法：** 先跑命令，把 command/exit code/output 摘要写入当前记录源（compact Quick 为 quick-card.md；Full SDD 为 log.md/tasks.md），再下结论。命令输出就是结论的来源。
 
 ---
 

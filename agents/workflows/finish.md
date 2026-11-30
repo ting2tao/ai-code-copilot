@@ -24,6 +24,10 @@ Issue 创建成功后立即持久化。已有 open Issue 先校验再复用；pa
 - 记录实际 hash 和完整 message。
 - 运行 `check_guardrails.py --git-diff <base> --operation commit --task-mode finish`，核对当前 diff 的 Guardrail evidence。审批绑定 eventHash，内容变化必须重审；不得仅凭 hook 曾经放行省略扫描。
 
+## 验证证据
+
+可以引用同一待发布 commit 和目标基线上的 CI 或 review 结果。记录链接、运行或审查 ID、验证范围及对应验收项。在当前工作区核验 revision、diff 和未决项；范围未覆盖、结果未完成、提交或基线变化时重验受影响项。发布前仍检查当前 diff 的 Guardrail evidence。
+
 ## Publish gate
 
 1. 工作区无无关变更，当前分支与合同一致。

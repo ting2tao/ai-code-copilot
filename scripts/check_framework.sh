@@ -179,20 +179,20 @@ def extract_markdown_section(text, heading, next_heading_pattern):
 
 
 workflow_contract_sections = {
-    "README.md": ("### Quick record modes and Issue contract", r"## "),
-    "README-CN.md": ("### Quick 记录模式与 Issue 合同", r"## "),
+    "README.md": ("### Record modes and Issue contract", r"## "),
+    "README-CN.md": ("### 记录模式与 Issue 合同", r"## "),
     "AGENTS.md": ("## 核心设计原则", r"## "),
     "docs/ai-code-copilot-overview.md": ("## Quick 与 GitHub 合同", r"## "),
 }
 workflow_section_markers = {
     "README.md": [
-        "Quick Compact", "single record source", "Quick Full", "log.md", "summary.md",
+        "Compact SDD", "single record source", "Full SDD", "log.md", "summary.md",
         "parentIssue", "overall requirement", "workIssue", "automatically create", "reuse",
         "sub-issue", "type/scope", "type(scope): description", "Closes #<workIssue>",
         "Refs #<parentIssue>", "finishMode", "issuePolicy", "manual",
     ],
     "README-CN.md": [
-        "Quick Compact", "唯一记录源", "Quick Full", "log.md", "summary.md",
+        "Compact SDD", "唯一记录源", "Full SDD", "log.md", "summary.md",
         "parentIssue", "整体需求", "workIssue", "自动创建", "复用", "sub-issue",
         "type/scope", "type(scope): description", "Closes #<workIssue>",
         "Refs #<parentIssue>", "finishMode", "issuePolicy", "manual",
@@ -203,7 +203,7 @@ workflow_section_markers = {
         "Closes #<workIssue>", "Refs #<parentIssue>", "finishMode", "issuePolicy",
     ],
     "docs/ai-code-copilot-overview.md": [
-        "Quick Compact", "唯一记录源", "Quick Full", "log.md", "summary.md",
+        "Compact SDD", "唯一记录源", "Full SDD", "log.md", "summary.md",
         "parentIssue", "整体需求", "workIssue", "自动创建", "复用", "sub-issue",
         "type/scope", "type(scope): description", "Closes #<workIssue>",
         "Refs #<parentIssue>", "finishMode", "issuePolicy", "manual",
@@ -291,25 +291,25 @@ for rel, markers in compact_eligibility_markers.items():
     missing_markers = [marker for marker in markers if marker not in workflow_sections[rel]]
     if missing_markers:
         raise SystemExit(
-            f"{rel} missing Quick Compact verification/rollback eligibility: "
+            f"{rel} missing Compact SDD verification/rollback eligibility: "
             + ", ".join(missing_markers)
         )
 
 overview_text = (root / "docs/ai-code-copilot-overview.md").read_text(encoding="utf-8")
 apply_row = next((line for line in overview_text.splitlines() if "**/apply**" in line), "")
-if "Quick Compact" not in apply_row or "quick-card.md" not in apply_row or "Quick Full" not in apply_row or "log.md" not in apply_row:
-    raise SystemExit("overview /apply output must distinguish Quick Compact quick-card.md from Quick Full log.md")
+if "Compact SDD" not in apply_row or "quick-card.md" not in apply_row or "Full SDD" not in apply_row or "log.md" not in apply_row:
+    raise SystemExit("overview /apply output must distinguish Compact SDD quick-card.md from Full SDD log.md")
 if re.search(r"\|\s*代码 \+ `log\.md`\s*\|$", apply_row):
     raise SystemExit("overview /apply must not claim that every record mode outputs log.md")
 
 finish_record_markers = {
     "README.md": [
         "Closes #<workIssue>", "Refs #<parentIssue>",
-        "Quick Compact", "quick-card.md", "Quick Full", "log.md", "summary.md",
+        "Compact SDD", "quick-card.md", "Full SDD", "log.md", "summary.md",
     ],
     "README-CN.md": [
         "Closes #<workIssue>", "Refs #<parentIssue>",
-        "Quick Compact", "quick-card.md", "Quick Full", "log.md", "summary.md",
+        "Compact SDD", "quick-card.md", "Full SDD", "log.md", "summary.md",
     ],
 }
 for rel, markers in finish_record_markers.items():
@@ -333,8 +333,8 @@ for rel, claims in obsolete_log_claims.items():
         raise SystemExit(f"{rel} retains all-modes-log.md claims: " + ", ".join(found))
 
 readme_apply_contracts = {
-    "README.md": ["Quick Compact", "quick-card.md", "Quick Full/Standard/Complex", "log.md", "summary.md"],
-    "README-CN.md": ["Quick Compact", "quick-card.md", "Quick Full/Standard/Complex", "log.md", "summary.md"],
+    "README.md": ["Compact SDD", "quick-card.md", "Full SDD", "log.md", "summary.md"],
+    "README-CN.md": ["Compact SDD", "quick-card.md", "Full SDD", "log.md", "summary.md"],
 }
 for rel, markers in readme_apply_contracts.items():
     text = (root / rel).read_text(encoding="utf-8")
@@ -344,8 +344,8 @@ for rel, markers in readme_apply_contracts.items():
         raise SystemExit(f"{rel} /apply command row missing record-source split: " + ", ".join(missing_markers))
 
 readme_continuous_record_contracts = {
-    "README.md": ["Current-mode record source", "Quick Compact", "quick-card.md", "Quick Full/Standard/Complex", "log.md", "summary.md"],
-    "README-CN.md": ["当前模式记录源", "Quick Compact", "quick-card.md", "Quick Full/Standard/Complex", "log.md", "summary.md"],
+    "README.md": ["Current-mode record source", "Compact SDD", "quick-card.md", "Full SDD", "log.md", "summary.md"],
+    "README-CN.md": ["当前模式记录源", "Compact SDD", "quick-card.md", "Full SDD", "log.md", "summary.md"],
 }
 for rel, markers in readme_continuous_record_contracts.items():
     text = (root / rel).read_text(encoding="utf-8")
@@ -365,8 +365,8 @@ for rel, markers in readme_continuous_record_contracts.items():
         raise SystemExit(f"{rel} continuous-record principle missing mode split: " + ", ".join(missing_markers))
 
 archive_record_contracts = {
-    "README.md": ["Quick Compact", "quick-card.md", "Quick Full/Standard/Complex", "log.md"],
-    "README-CN.md": ["Quick Compact", "quick-card.md", "Quick Full/Standard/Complex", "log.md"],
+    "README.md": ["Compact SDD", "quick-card.md", "Full SDD", "log.md"],
+    "README-CN.md": ["Compact SDD", "quick-card.md", "Full SDD", "log.md"],
 }
 for rel, markers in archive_record_contracts.items():
     text = (root / rel).read_text(encoding="utf-8")
@@ -518,10 +518,10 @@ for key, expected_value in expected_quick_card_front_matter.items():
 for key in ["parentIssue", "workIssue"]:
     if re.search(r"(^|\s)#[0-9]+", raw_front_matter[key]):
         raise SystemExit(f"quick-card.md front matter {key} must not contain an unquoted Issue example")
-if "compact 模式这些表是唯一证据源" not in quick_card:
+if "Compact 模式这些表是唯一证据源" not in quick_card:
     raise SystemExit("quick-card.md must define compact tables as the sole evidence source")
-if "full 模式证据写入 log.md 和 summary.md" not in quick_card:
-    raise SystemExit("quick-card.md must route full evidence to log.md and summary.md")
+if "后续工作记入 Full SDD 日志" not in quick_card:
+    raise SystemExit("quick-card.md must route post-promotion evidence to Full SDD")
 
 for rel in ["changes/templates/spec.md", "changes/templates/summary.md", "changes/templates/log.md"]:
     text = (root / rel).read_text(encoding="utf-8")
@@ -562,8 +562,8 @@ for rel, markers in git_contract_files.items():
 
 adaptive_quick_markers = {
     "agents/copilot-prompt.md": [
-        "Quick Compact", "recordMode: compact", "不超过 5 个文件",
-        "Runtime promotion", "promote to full Quick",
+        "Compact SDD", "recordMode: compact", "workflow policy",
+        "Runtime promotion", "workflows/compact.md",
     ],
     "agents/spec-reviewer.md": ["recordMode", "compact Quick", "quick-card.md"],
     "agents/code-quality-reviewer.md": ["recordMode", "compact Quick"],
@@ -629,7 +629,7 @@ apply_section = section_between(
 issue_contract_markers = {
     "agents/copilot-prompt.md": [
         "parentIssue", "workIssue", "issueRelationship", "closeTarget",
-        "确认后自动创建", "不得重复创建", "Closes #<workIssue>",
+        "到达 issuePolicy 门禁后自动创建", "不得重复创建", "Closes #<workIssue>",
         "Refs #<parentIssue>",
     ],
     "rules/commit-convention.md": [
@@ -690,7 +690,7 @@ for command, section in [("/brainstorm", brainstorm_section), ("/propose", propo
 
 confirmed_issue_rules = {
     "confirmation creates exactly one work Issue": re.compile(
-        r"确认后自动创建[^\n]*work Issue[^\n]*不得重复创建",
+        r"到达 issuePolicy 门禁后自动创建[^\n]*work Issue[^\n]*不得重复创建",
         re.IGNORECASE,
     ),
     "resolved work Issue is validated and reused": re.compile(
@@ -701,16 +701,16 @@ confirmed_issue_rules = {
         r"gh issue create[^\n]*(?:立即|马上)[^\n]*(?:持久化|写回)[^\n]*workIssue",
         re.IGNORECASE,
     ),
-    "relationship failure preserves Issue and blocks apply": re.compile(
-        r"关联失败[^\n]*保留[^\n]*work Issue[^\n]*issueRelationship: pending[^\n]*(?:重试|阻塞)[^\n]*/apply",
+    "relationship failure preserves Issue and blocks the policy gate": re.compile(
+        r"关联失败[^\n]*保留[^\n]*work Issue[^\n]*issueRelationship: pending[^\n]*阻塞当前策略门禁",
         re.IGNORECASE,
     ),
     "known HTTP failures do not replace Issue": re.compile(
         r"403[^\n]*404[^\n]*410[^\n]*422[^\n]*(?:不得|禁止)[^\n]*(?:替代|新建).*Issue",
         re.IGNORECASE,
     ),
-    "branch follows Issue lifecycle": re.compile(
-        r"issueRelationship[^\n]*(?:sub-issue|standalone)[^\n]*(?:derive|推导)[^\n]*type/scope[^\n]*(?:创建|校验)[^\n]*分支",
+    "branch and Issue gates are independently checked": re.compile(
+        r"type/scope[^\n]*(?:创建|校验)[^\n]*分支[^\n]*issueRelationship[^\n]*sub-issue[^\n]*standalone",
         re.IGNORECASE,
     ),
 }
@@ -773,15 +773,15 @@ if not re.search(r"closeTarget[^\n]*(?:必须|固定)[^\n]*workIssue", metrics_t
 
 finish_record_source_rules = {
     "context reads compact evidence from quick-card": re.compile(
-        r"Quick Compact[^\n]*(?:读取|从)[^\n]*quick-card\.md[^\n]*Execution record[^\n]*Commit record[^\n]*Review record",
+        r"Compact SDD[^\n]*(?:读取|从)[^\n]*quick-card\.md[^\n]*Execution record[^\n]*Commit record[^\n]*Review record",
         re.IGNORECASE,
     ),
     "preflight accepts compact evidence without full records": re.compile(
-        r"Quick Compact[^\n]*quick-card\.md[^\n]*execution[^\n]*commit[^\n]*review[^\n]*(?:不得要求|不依赖)[^\n]*(?:log\.md|summary\.md)",
+        r"Compact SDD[^\n]*quick-card\.md[^\n]*execution[^\n]*commit[^\n]*review[^\n]*(?:不得要求|不依赖)[^\n]*(?:log\.md|summary\.md)",
         re.IGNORECASE,
     ),
     "verification commands come from compact quick-card": re.compile(
-        r"Quick Compact[^\n]*(?:优先使用|验证命令)[^\n]*quick-card\.md[^\n]*(?:验收方式|Execution record|Loop Evidence)",
+        r"Compact SDD[^\n]*(?:优先使用|验证命令)[^\n]*quick-card\.md[^\n]*(?:验收方式|Execution record|Loop Evidence)",
         re.IGNORECASE,
     ),
     "finish evidence writes back to compact quick-card": re.compile(
@@ -800,8 +800,8 @@ if missing_finish_rules:
         + ", ".join(missing_finish_rules)
     )
 quick_mode_scope = re.compile(
-    r"(?P<compact>Quick\s+Compact|compact\s+Quick)|"
-    r"(?P<full>Quick\s+Full|full\s+Quick|Standard/Complex)",
+    r"(?P<compact>Compact\s+SDD|Quick\s+Compact|compact\s+Quick)|"
+    r"(?P<full>Full\s+SDD|Quick\s+Full|full\s+Quick|Standard/Complex)",
     re.IGNORECASE,
 )
 full_record_file = re.compile(r"(?:log\.md|summary\.md)", re.IGNORECASE)
@@ -850,29 +850,29 @@ def forbidden_compact_finish_requirements(text):
 
 
 for sample in [
-    "Quick Compact preflight：log.md 必须存在",
+    "Compact SDD preflight：log.md 必须存在",
     "compact Quick evidence source：summary.md required",
-    "Quick Compact 收尾要求：summary.md 存在",
-    "Quick Compact：必须存在 log.md",
+    "Compact SDD 收尾要求：summary.md 存在",
+    "Compact SDD：必须存在 log.md",
     "compact Quick：要求记录包含 summary.md",
-    "Quick Compact：不得要求 review.md，但 log.md 必须存在",
-    "Quick Compact：不得要求 review.md 但 log.md 必须存在",
-    "Quick Compact：\n- log.md 必须存在",
-    "Quick Full：\n- log.md 必须存在\nQuick Compact：\n- summary.md required",
+    "Compact SDD：不得要求 review.md，但 log.md 必须存在",
+    "Compact SDD：不得要求 review.md 但 log.md 必须存在",
+    "Compact SDD：\n- log.md 必须存在",
+    "Full SDD：\n- log.md 必须存在\nCompact SDD：\n- summary.md required",
 ]:
     if not forbidden_compact_finish_requirements(sample):
         raise SystemExit(f"compact Quick /finish forbidden regex missed regression sample: {sample}")
 for sample in [
-    "Quick Full：quick-card.md、log.md、summary.md 必须存在",
+    "Full SDD：spec.md、log.md、summary.md 必须存在",
     "Standard/Complex：log.md required",
-    "Quick Compact：不得要求 log.md 或 summary.md",
-    "Quick Compact：summary.md 仅在存在/full 模式时用于状态",
-    "Quick Compact：\n- 禁止依赖 log.md 或 summary.md",
-    "Quick Compact：\n- log.md 和 summary.md 均不得存在",
-    "Quick Compact：\n- 只读取 quick-card.md\nQuick Full：\n- log.md 和 summary.md 必须存在",
+    "Compact SDD：不得要求 log.md 或 summary.md",
+    "Compact SDD：summary.md 仅在存在/full 模式时用于状态",
+    "Compact SDD：\n- 禁止依赖 log.md 或 summary.md",
+    "Compact SDD：\n- log.md 和 summary.md 均不得存在",
+    "Compact SDD：\n- 只读取 quick-card.md\nFull SDD：\n- log.md 和 summary.md 必须存在",
     "compact Quick：\n- 只读取 quick-card.md\nStandard/Complex：\n- log.md required",
-    "Quick Compact：\n- 只读取 quick-card.md\n\nQuick Full：\n- log.md 必须存在",
-    "Quick Compact：\n- 只读取 quick-card.md\n**Quick Full 前置检查**\n- summary.md required",
+    "Compact SDD：\n- 只读取 quick-card.md\n\nFull SDD：\n- log.md 必须存在",
+    "Compact SDD：\n- 只读取 quick-card.md\n**Full SDD 前置检查**\n- summary.md required",
 ]:
     if forbidden_compact_finish_requirements(sample):
         raise SystemExit(f"compact Quick /finish forbidden regex rejected valid wording: {sample}")
@@ -895,17 +895,17 @@ realtime_record_section = section_between(
     "**自动 git commit：**",
 )
 compact_apply_marker = re.compile(
-    r"Quick Compact[^\n]*每个 task[^\n]*(?:只|仅)[^\n]*quick-card\.md",
+    r"Compact SDD[^\n]*每个 task[^\n]*(?:只|仅)[^\n]*quick-card\.md",
     re.IGNORECASE,
 )
 if not compact_apply_marker.search(realtime_record_section):
     raise SystemExit(
-        "agents/copilot-prompt.md must make quick-card.md the only per-task record source for Quick Compact"
+        "agents/copilot-prompt.md must make quick-card.md the only per-task record source for Compact SDD"
     )
-full_record_guard = "以下实时写入规则仅适用于 Quick Full/Standard/Complex"
+full_record_guard = "以下实时写入规则仅适用于 Full SDD"
 if full_record_guard not in realtime_record_section:
     raise SystemExit(
-        "agents/copilot-prompt.md must guard realtime log.md writes behind Quick Full/Standard/Complex or Runtime promotion"
+        "agents/copilot-prompt.md must guard realtime log.md writes behind Full SDD or Runtime promotion"
     )
 guard_offset = realtime_record_section.index(full_record_guard)
 for log_write in re.finditer(r"写入\s*`?log\.md", realtime_record_section):
@@ -921,64 +921,30 @@ if re.search(r"^\*\*所有 task 完成后，回填 log\.md", apply_section, re.M
     )
 apply_completion_rules = {
     "full modes own the final log summary": re.compile(
-        r"所有 task 完成后[^\n]*Quick Full/Standard/Complex[^\n]*log\.md[^\n]*Summary",
+        r"所有 task 完成后[^\n]*Full SDD[^\n]*log\.md[^\n]*Summary",
         re.IGNORECASE,
     ),
     "compact mode writes only its available apply records": re.compile(
-        r"Quick Compact[^\n]*回填[^\n]*quick-card\.md[^\n]*Execution record[^\n]*Commit record[^\n]*Loop Evidence",
+        r"Compact SDD[^\n]*回填[^\n]*quick-card\.md[^\n]*Execution record[^\n]*Commit record[^\n]*Loop Evidence",
         re.IGNORECASE,
     ),
     "compact mode promotes before full-only fields": re.compile(
-        r"Quick Compact[^\n]*(?:full-only|Summary/open-risks/Knowledge candidates)[^\n]*Runtime promotion",
+        r"Compact SDD[^\n]*(?:full-only|Summary/open-risks/Knowledge candidates)[^\n]*Runtime promotion",
         re.IGNORECASE,
     ),
 }
 for description, pattern in apply_completion_rules.items():
     if not pattern.search(apply_section):
         quick_workflow_errors.append(f"agents/copilot-prompt.md missing /apply completion rule: {description}")
-compact_apply_completion = re.search(r"Quick Compact[^\n]*全部 task 完成[^\n]*", apply_section, re.IGNORECASE)
+compact_apply_completion = re.search(r"Compact SDD[^\n]*全部 task 完成[^\n]*", apply_section, re.IGNORECASE)
 if compact_apply_completion and "Finish record" in compact_apply_completion.group(0):
     quick_workflow_errors.append(
-        "agents/copilot-prompt.md must reserve Quick Compact Finish record for /finish"
+        "agents/copilot-prompt.md must reserve Compact SDD Finish record for /finish"
     )
 
 spec_reviewer_text = (root / "agents" / "spec-reviewer.md").read_text(encoding="utf-8")
-promotion_trigger_rules = {
-    "more than five files": r"(?:实际|预计)[^\n]*(?:超过|>)[^\n]*5[^\n]*文件",
-    "second purpose or commit": r"第二个目的[^\n]*第二个 commit",
-    "compact exclusion risk": r"Compact 排除风险[^\n]*API/DB/依赖/CI/部署/生产/generated artifact[^\n]*资金/权限/认证/安全/敏感信息/状态机/跨模块业务规则",
-    "Reverse Sync scope expansion": r"Reverse Sync[^\n]*(?:扩大|变化)[^\n]*范围",
-    "Important or Critical correction": r"Important/Critical correction",
-    "durable knowledge or open risk": r"durable knowledge[^\n]*open risk",
-}
-for description, pattern in promotion_trigger_rules.items():
-    if not re.search(pattern, spec_reviewer_text, re.IGNORECASE):
-        quick_workflow_errors.append(
-            f"agents/spec-reviewer.md missing Runtime promotion trigger: {description}"
-        )
-
-promotion_evidence_marker = re.search(
-    r"Runtime promotion[^\n]*(?:证据|顺序)",
-    spec_reviewer_text,
-    re.IGNORECASE,
-)
-if not promotion_evidence_marker:
-    quick_workflow_errors.append("agents/spec-reviewer.md must inspect Runtime promotion evidence and order")
-else:
-    promotion_sequence = [
-        "stop edits",
-        "create log.md and summary.md",
-        "copy existing evidence from quick-card.md",
-        "set recordMode: full",
-        "recompute confirmation hash",
-        "request confirmation if hash changed",
-        "resume only after the full record is valid",
-    ]
-    sequence_positions = [spec_reviewer_text.find(step, promotion_evidence_marker.start()) for step in promotion_sequence]
-    if any(position < 0 for position in sequence_positions) or sequence_positions != sorted(sequence_positions):
-        quick_workflow_errors.append(
-            "agents/spec-reviewer.md Runtime promotion evidence order must match agents/copilot-prompt.md"
-        )
+if "workflows/compact.md" not in spec_reviewer_text or "Runtime promotion" not in spec_reviewer_text:
+    raise SystemExit("agents/spec-reviewer.md must use the Compact workflow for promotion checks")
 
 code_quality_reviewer_text = (root / "agents" / "code-quality-reviewer.md").read_text(encoding="utf-8")
 quality_promotion_rules = {
@@ -1004,11 +970,11 @@ review_section = section_between(
 )
 accepted_risk_rules = {
     "compact accepted risk promotes before log write": re.compile(
-        r"Quick Compact[^\n]*(?:Important/Critical correction|Important)[^\n]*(?:open/accepted residual risk|accepted residual risk)[^\n]*Runtime promotion[^\n]*log\.md",
+        r"Compact SDD[^\n]*(?:Important/Critical correction|Important)[^\n]*(?:open/accepted residual risk|accepted residual risk)[^\n]*Runtime promotion[^\n]*log\.md",
         re.IGNORECASE,
     ),
     "full modes keep residual risk in log": re.compile(
-        r"Quick Full/Standard/Complex[^\n]*(?:接受|accept)[^\n]*Important[^\n]*log\.md",
+        r"Full SDD[^\n]*(?:接受|accept)[^\n]*Important[^\n]*log\.md",
         re.IGNORECASE,
     ),
 }
@@ -1149,6 +1115,14 @@ for rel, markers in required_domain_markers.items():
         raise SystemExit(
             f"{rel} missing Domain Check markers: " + ", ".join(missing_markers)
         )
+
+for rel in [
+    "README.md", "README-CN.md", "AGENTS.md", "CLAUDE.md",
+    "agents/copilot-prompt.md", "changes/templates/test-spec.md",
+]:
+    text = (root / rel).read_text(encoding="utf-8")
+    if re.search(r"(?:覆盖率|coverage|statement|branch)[^\n]*[≥>]\s*(?:80|70)%", text):
+        raise SystemExit(f"{rel} advertises a fixed framework coverage minimum")
 
 test_spec = (root / "changes" / "templates" / "test-spec.md").read_text(encoding="utf-8")
 java_only_terms = ["Mockito", "MockMvc", "mvn test", "jacoco", "XxxServiceImpl", "XxxMapper"]
@@ -1698,6 +1672,8 @@ if [ -d tests/fixtures ]; then
         grep -q '| `frontend-react` |' "$tmpdir/.ai_code_copilot/rules/project-context.md" || fail "monorepo fixture context missing frontend-react command row"
         grep -q '| `services/api` | `go` | `services/api/go.mod` |' "$tmpdir/.ai_code_copilot/rules/project-context.md" || fail "monorepo fixture context missing go module row"
         grep -q '| `apps/web` | `frontend-react` | `apps/web/package.json` |' "$tmpdir/.ai_code_copilot/rules/project-context.md" || fail "monorepo fixture context missing frontend module row"
+        grep -Fq '| `go` | `services/api` | `go mod tidy` | `go test ./...` |' "$tmpdir/.ai_code_copilot/rules/project-context.md" || fail "monorepo fixture command row missing Go working directory"
+        grep -Fq '| `frontend-react` | `apps/web` |' "$tmpdir/.ai_code_copilot/rules/project-context.md" || fail "monorepo fixture command row missing frontend working directory"
         ;;
     esac
     AI_CODE_COPILOT_HOME="$ROOT" "$ROOT/scripts/init_project.sh" --project "$tmpdir" --sync --dry-run >"$tmpdir/dry-run.out"

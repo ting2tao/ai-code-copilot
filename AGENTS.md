@@ -33,7 +33,7 @@ ai-code-copilot 是一个面向多技术栈软件项目的 AI 编码协作框架
 - `rules/coding-style.md` — 项目级编码规范（覆盖全局）
 - `rules/commit-convention.md` — Issue、分支、commit message、PR 与自动化审查规范
 - `rules/domain-rules.md` — 业务约束（用户手动填写）
-- `changes/<变更名>/` — 活跃变更目录；Quick Compact 仅含 `quick-card.md`，Quick Full 含 `quick-card.md` + `log.md` + `summary.md`，Standard/Complex 按流程使用 spec/tasks/test-spec 等文件
+- `changes/<变更名>/` — 活跃变更目录。Compact SDD 使用 `quick-card.md`，Full SDD 使用 spec/tasks/test-spec/log/summary。
 
 ## 修改框架时的关键文件
 
@@ -87,11 +87,11 @@ ai-code-copilot 是一个面向多技术栈软件项目的 AI 编码协作框架
 |------|------|
 | `/init` | 检测技术栈，创建项目级 `.ai_code_copilot/` |
 | `/brainstorm` | 苏格拉底式设计探索，输出 `design-brief.md` |
-| `/propose` | Standard/Complex：生成 spec/tasks/test-spec/log/summary；Quick Compact：仅 `quick-card.md`；Quick Full：`quick-card.md` + `log.md` + `summary.md` |
+| `/propose` | Compact SDD 使用 `quick-card.md`，Full SDD 使用 spec/tasks/test-spec/log/summary |
 | `/apply` | 逐 task 执行编码，每步需证据验证 |
 | `/fix` | review 后的增量修正 |
-| `/review` | 双阶段审查：Standard/Complex 做完整 Spec Compliance + Code Quality；Quick 做轻量合规检查（对照 quick-card）+ Code Quality |
-| `/test` | TDD Red/Green 循环，覆盖率门禁 ≥80% |
+| `/review` | 双阶段审查：Full SDD 按 Spec 逐项审查，Compact SDD 对照 Quick Card。两档均审查 Code Quality |
+| `/test` | TDD Red/Green 循环，覆盖率按项目规则或 test-spec |
 | `/archive` | 知识沉淀 + 变更归档 |
 
 Codex 输入注意：在 Codex 中请说 `finish <变更名>`、`archive <变更名>` 或中文自然语言来触发流程；不要输入 `/archive`，它会被 Codex 客户端解释为“归档当前会话”。如果 `/finish` 无法触发，也改用 `finish <变更名>`。

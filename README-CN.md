@@ -6,6 +6,14 @@
 >
 > AI 让代码更容易生成，ai-code-copilot 让上下文、Harness 和反馈循环变得明确、可审查、可复用。
 
+## 0.2.4 更新重点
+
+**测试命令和模块工作目录放在一起。** 首次 `/init` 会为每个识别到的模块列出工作目录和建议命令。已有项目脚本、CI 或贡献指南时，优先使用项目自己的命令。Go monorepo 夹具从仓库根目录运行 `go test ./...` 会失败，切到列出的 `services/api` 目录后运行通过。
+
+- **流程入口与档位一致。** `propose`、`apply`、`fix` 按当前档位加载 Compact 或 Full SDD。升档保留原合同和验证证据，历史 Quick Full 仍可读取。覆盖率目标以项目规则或 test-spec 为准。
+- **少填重复内容，复用有效证据。** Quick Card 直接引用已有目标与验收项。`finish` 可以复用与同一提交、目标基线和验收项匹配的 CI 或审查结果。证据有缺口或版本变化时，重新验证受影响的项。
+- **Codex 和 Claude Code 均已实测。** 两套本地安装通过框架自检和 23 个离线用例。在同一个合成 Python monorepo 中，Claude CLI 三组均通过两个测试，候选版比 0.2.3 少一次工具调用。Claude 桌面端原生组从错误目录失败后自行恢复，两个框架组均首次通过。Codex 的基线和候选版命令调用数相同。[评估记录](changes/harness-workflow-alignment/log.md)
+
 ## 它是什么
 
 ai-code-copilot 是一个兼容 **Codex** 与 **Claude Code** 的 AI 编码协作框架。它不直接写代码，而是帮你建立一套 **人机协作 Loop**：先搞清楚需求，再写规格说明，明确 Agent 能看见的测试、日志、规则和反馈入口，然后让 Agent 执行、验证、审查、归档。整个过程有文档沉淀、有质量门禁、有知识积累。
@@ -22,17 +30,17 @@ ai-code-copilot 是一个兼容 **Codex** 与 **Claude Code** 的 AI 编码协�
 ## 核心特点
 
 - **模型优先激活** — 普通低风险编码由模型原生处理；明确生命周期意图或实质风险才自动激活框架
-- **Spec 驱动** — Standard/Complex 没有 spec 不准写代码；Quick 没有 quick-card 不准写代码
+- **Spec 驱动** — Compact SDD 使用 Quick Card，Full SDD 先确认 Spec 再实现
 - **项目级上下文** — `/init` 将技术栈、命令、架构和领域规则沉淀到 `.ai_code_copilot/`
 - **Harness Engineering** — 用测试、日志、规则、review 和 knowledge 设计 Agent 可见反馈循环
 - **Loop Engineering** — 每个变更声明简洁的 Goal Contract：Goal、Done Signal、Guardrails、Fallback、Memory
 - **DDD-lite Domain Check** — 复杂业务变更记录 Language、Boundary、Invariants、State Transitions、Owner，不强制完整 DDD 结构
-- **渐进式复杂度** — 自动判断 Quick / Standard / Complex 三档
+- **渐进式复杂度** — 常规任务走 Native，激活后选择 Compact 或 Full SDD，Complex 另用 roadmap
 - **规则分层** — core 只管 AI 协作流程，技术栈细节放在 Java/Go/Python/Frontend pack
 - **上下文预算策略** — SessionStart 只注入 L0 安全和摘要；各命令按需加载 rules、packs 和 knowledge
 - **双阶段审查** — 先查有没有按 spec 实现，再查代码质量
 - **知识飞轮** — 每个项目的经验沉淀成知识库，AI 自动加载
-- **全程可审计** — Quick Compact 在 `quick-card.md` 留证；其他模式使用 `log.md` 和摘要
+- **全程可审计** — Compact SDD 在 `quick-card.md` 留证；其他模式使用 `log.md` 和摘要
 - **安全红线** — 资金/权限/状态变更必须人工确认
 
 Harness Engineering 和 Loop Engineering 的框架内定义见 [`docs/harness-engineering.md`](docs/harness-engineering.md) 与 [`docs/loop-engineering.md`](docs/loop-engineering.md)。
@@ -56,11 +64,11 @@ ai-code-copilot 不把所有语言规则揉成一套。通用流程和安全红�
 | 层 | 文件 | 职责 | 不负责什么 |
 |----|------|------|------------|
 | Hook | `hooks/hooks.json`、`hooks/session-start` | 唤醒框架、注入 L0 安全、提示 context 过期、展示 active change 摘要 | 命令级路由或加载 packs/knowledge |
-| Prompt | `agents/copilot-prompt.md` | 定义每个命令什么时候加载什么上下文 | 维护机器状态 |
+| Workflow | `agents/router.md`、`agents/workflows/` | 路由命令并加载对应工作流 | 维护机器状态 |
 | Templates | `changes/templates/*.md` | 长期文档结构和 review gate | 运行时事实 |
 | State | `.ai_code_copilot/.copilot-state.json` | `frameworkVersion`、`frameworkCommit`、命中 packs、同步时间、context 新鲜度 | 用户工作流偏好 |
 
-Quick Compact 的 SessionStart 状态来自经过校验的 `quick-card.md` metadata，其他模式使用 `summary.md`。当前模式对应的记录源缺失或字段不完整时，SessionStart 会给出 fallback 提示，具体命令阶段再读取完整变更文档。Log 压缩阈值放在 `.ai_code_copilot/config.json` 的 `logCompression` 下。自动注册 Hook 与 pre-tool 护栏需要 Python 3；缺失时安装报告 degraded，需安装 Python 后重新安装框架。已配置的 SessionStart 在没有 Python 时仍可注入 L0 安全规则，但会跳过 context freshness 和 active change 摘要。
+Compact SDD 的 SessionStart 状态来自经过校验的 `quick-card.md` metadata，其他模式使用 `summary.md`。当前模式对应的记录源缺失或字段不完整时，SessionStart 会给出 fallback 提示，具体命令阶段再读取完整变更文档。Log 压缩阈值放在 `.ai_code_copilot/config.json` 的 `logCompression` 下。自动注册 Hook 与 pre-tool 护栏需要 Python 3；缺失时安装报告 degraded，需安装 Python 后重新安装框架。已配置的 SessionStart 在没有 Python 时仍可注入 L0 安全规则，但会跳过 context freshness 和 active change 摘要。
 
 **Codex 输入提示：** 在 Codex 里请用不带斜杠的命令名，例如 `finish <变更名>`、`archive <变更名>`，也可以直接说中文自然语言。不要输入 /archive，因为 Codex 客户端会先把它当成“归档当前会话”，ai-code-copilot 收不到这条消息；如果 `/finish` 被拦截或无效，也请改用 `finish <变更名>`。
 
@@ -146,20 +154,21 @@ ai-code-copilot 是默认交付编排器。Superpowers 降级为显式使用的�
 
 框架激活后，再判断规模并匹配流程：
 
-| 档位 | 适用场景 | 流程 |
+| 路径 | 适用场景 | 记录 |
 |------|----------|------|
-| **Quick** | ≤1天，≤5文件，不跨模块 | 说明范围 → quick-card → 确认 → 执行 → /review → /finish |
-| **Standard** | 1-5天，或明确要求 | /brainstorm → /propose → /apply → /review → /finish |
-| **Complex** | >5天，或跨 3+ 模块 | /brainstorm → roadmap → 拆子项目 → 每个走 Standard |
+| **Native** | 可直接验证的普通低风险工作 | 项目已有证据 |
+| **Compact SDD** | 已激活且符合 Compact 边界的工作 | `quick-card.md` |
+| **Full SDD** | 存在实质风险、超出 Compact 边界，或有多个交付或审查单元 | 完整记录及已确认的 Spec。Complex 工作另用 roadmap。 |
 
-不确定时默认 Standard。
+Compact 文件数以 `config/workflow-policy.json` 的 `tiers.compact.maxFiles` 为准，目前最多 5 个实现文件。框架记录文件不计入。Full 风险优先于文件数。
 
-任务规模（Quick / Standard / Complex）描述交付范围；记录模式（Compact / Full）描述证据持久化方式。Compact 边界以 `config/workflow-policy.json` 的 `tiers.compact.maxFiles` 为准（当前最多 5 个实现文件）；框架记录文件不计入实现文件预算。Full 风险始终优先于规模判断。
+首次初始化的命令表为每个已识别模块给出工作目录。优先使用项目脚本、CI 或贡献指南中的命令，其他情况参考规则包建议。
 
-### Quick 记录模式与 Issue 合同
+### 记录模式与 Issue 合同
 
-- **Quick Compact** 只适用于不超过 5 个文件、单一目的、单 commit，且不改 API/DB/依赖/CI/部署/生产/generated artifact，不涉及安全、权限、认证、敏感信息、状态机或跨模块规则，并具备可执行验证与直接回滚的变更；`quick-card.md` 是唯一记录源。执行中任一条件不再满足时，必须自动升级为 Quick Full 后再继续。
-- **Quick Full** 用于不满足或无法确认 Compact 条件的 Quick；记录集固定为 `quick-card.md` + `log.md` + `summary.md`。
+- **Compact SDD** 以 `quick-card.md` 为唯一记录源。以 router 和 workflow policy 为准判断适用条件，包括可执行验证与直接回滚。
+- **Full SDD** 使用已确认的 `spec.md`、`tasks.md`、`test-spec.md`、`log.md` 和 `summary.md`。超出 Compact 边界时，保留原合同和证据，按 Full SDD 流程升级。
+- **历史 Quick Full** 使用 `quick-card.md` + `log.md` + `summary.md`。恢复或审计历史变更时按原记录读取。
 - 需求开始时解析或只询问一次 `parentIssue`；存在时先读取整体需求，并在 GitHub 能力可用时把本次工作关联为 native sub-issue。
 - 到达 `issuePolicy` 指定的生命周期门禁时，必须自动创建唯一 `workIssue`，或校验并复用已记录的 open `workIssue`。新项目默认 `on-publish`；`manual` 从不自动创建。
 - 分支严格使用 `type/scope`；commit 严格使用 `type(scope): description`。
@@ -220,7 +229,7 @@ AI：好的，我来提两个方案...
 - 逐 task 执行（也可说"批量跑"）
 - 每个 task 完成后必须展示：编译输出 / 测试输出 / curl 结果
 - 禁止"应该没问题"等无证据声明
-- 按当前模式写入决策、踩坑和知识发现：Quick Compact 写 `quick-card.md`；Quick Full/Standard/Complex 写 `log.md` 与 `summary.md`
+- 按当前模式写入决策、踩坑和知识发现：Compact SDD 写 `quick-card.md`；Full SDD 写 `log.md` 与 `summary.md`
 - 自动 git commit：`feat(scope): 中文简述` / `fix(scope): 中文简述`
 
 **Git 规范：** 分支严格使用 `type/scope`；commit message 严格使用 `type(scope): description`。Issue 信息放在正文或 PR。
@@ -250,15 +259,15 @@ Spec Compliance 或 Code Quality 任一阶段 FAIL → 回到 /fix → 修完再
 - 缺配置时首次触发会询问并写入配置
 - `finishMode=ask` 每次执行前确认，`auto-pr` 自动 push + PR，`manual` 只输出命令和 PR body；三者只控制 PR handoff，不控制 Issue 创建
 - PR body 自动包含 Summary、Test Evidence、Risk、AI Collaboration；有工作 Issue 时加入 `Closes #<workIssue>`，有父 Issue 时加入 `Refs #<parentIssue>`
-- Quick Compact 的收尾结果回填 `quick-card.md`；Quick Full 把收尾证据写入 `log.md`，并将 `summary.md` 更新为 `status: finished`；Standard/Complex 使用完整记录集
-- Quick Compact 不要求 `log.md` 或 `summary.md`
+- Compact SDD 的收尾结果回填 `quick-card.md`；Full SDD 把收尾证据写入 `log.md`，并将 `summary.md` 更新为 `status: finished`
+- Compact SDD 不要求 `log.md` 或 `summary.md`
 - 如果 `log.md` 中存在 `Knowledge candidates`，询问是否现在写入 `knowledge/`、跳过，或继续归档
 - Complex 子项目在 `/finish` 时生成 `log.summary.md`，下游会话不必等待 `/archive`
 
 ### 7. /archive — 知识沉淀
 
 - 在 Codex 中请用 `archive <变更名>`、`归档 <变更名>` 或自然语言触发；不要输入 /archive，它是 Codex 客户端的“归档当前会话”命令
-- 按 `recordMode` 选择记录源：Quick Compact 从 `quick-card.md` 提取，Quick Full/Standard/Complex 从 `log.md` 提取
+- 按 `recordMode` 选择记录源：Compact SDD 从 `quick-card.md` 提取，Full SDD 从 `log.md` 提取
 - 逐条确认是否沉淀到 `knowledge/`
 - 变更目录移至 `changes/archives/`
 - 下次新需求，相关知识自动加载
@@ -273,12 +282,12 @@ Spec Compliance 或 Code Quality 任一阶段 FAIL → 回到 /fix → 修完再
 | `/init` | 初始化项目、分析工程结构、setup | 自动识别你的项目，配置协作环境 | `.ai_code_copilot/` 目录 |
 | `/brainstorm` | 先讨论一下、帮我分析方案、设计探索、方案对比 | 先聊清楚再动手，避免写错方向 | `design-brief.md` |
 | `/propose` | 帮我实现、加功能、加接口、优化、重构 | 写规格说明书，明确改什么、怎么改 | `spec.md` + `tasks.md` |
-| `/apply` | 开始写代码、继续执行 | 按合同逐个 task 编码，每个都有证据验证 | Quick Compact：代码 + `quick-card.md`；Quick Full/Standard/Complex：代码 + `log.md`/`summary.md` |
+| `/apply` | 开始写代码、继续执行 | 按合同逐个 task 编码，每个都有证据验证 | Compact SDD：代码 + `quick-card.md`；Full SDD：代码 + `log.md`/`summary.md` |
 | `/review` | 帮我看看代码、review 一下 | 先查有没有按 spec 实现，再查代码质量 | 审查报告 |
 | `/fix` | 修 bug、改一下 xxx、排查问题 | review 发现问题就修，修完再审 | 修复代码 |
 | `/fix-ci` | CI 报错、Actions 失败、流水线失败、修 CI | 基于 CI 日志做最小修复，并验证失败命令重新通过 | 修复代码 + `log.md` |
 | `/finish` | 完成收尾、开 PR、发 PR | 验证、push、创建 PR，关闭 `workIssue` 并引用 `parentIssue` | PR + 当前模式记录源 |
-| `/test` | 写测试、补单测、跑测试、测覆盖率 | Red/Green 循环，覆盖率 ≥ 80% | 测试用例 |
+| `/test` | 写测试、补单测、跑测试、测覆盖率 | Red/Green 循环，覆盖率按项目规则或 test-spec | 测试用例 |
 | `/archive` | 归档、沉淀知识、整理变更 | 把踩过的坑沉淀成知识，下次自动加载 | `knowledge/` |
 
 ---
@@ -292,7 +301,7 @@ Spec Compliance 或 Code Quality 任一阶段 FAIL → 回到 /fix → 修完再
 5. **两阶段评审**：spec-reviewer 审需求合规，code-quality-reviewer 审代码质量，职责隔离
 6. **完成即验证**：/fix、/apply 完成后必须展示编译和测试输出，禁止无证据声明"好了"
 7. **GitHub 可统计**：/finish、PR 模板和 github-metrics 规则让 Issue、测试、CI、风险信息可被 GitHub/API/Actions 采集
-8. **当前模式记录源**：Quick Compact 在 `quick-card.md` 维护过程、证据和 review 结论；Quick Full/Standard/Complex 使用 `log.md`/`summary.md`
+8. **当前模式记录源**：Compact SDD 在 `quick-card.md` 维护过程、证据和 review 结论；Full SDD 使用 `log.md`/`summary.md`
 9. **知识飞轮**：/finish 可提前捕获知识候选，/archive 仍是推荐的清理和深度沉淀路径
 
 ---
@@ -395,9 +404,9 @@ ai_code_copilot/
 │   └── index.md                # 知识索引（/archive 维护）
 └── changes/
     └── <变更名>/
-        ├── quick-card.md       # Quick Compact 唯一记录源；Quick Full 也包含
-        ├── log.md              # 仅 Quick Full/Standard/Complex
-        ├── summary.md          # Quick Full/Standard/Complex 活跃摘要
+        ├── quick-card.md       # Compact SDD 唯一记录源
+        ├── log.md              # 仅 Full SDD
+        ├── summary.md          # Full SDD 活跃摘要
         ├── design-brief.md     # Standard/Complex 的 /brainstorm 产出
         ├── spec.md             # Standard/Complex 需求合同
         ├── tasks.md            # Standard/Complex 执行计划
@@ -414,7 +423,7 @@ ai_code_copilot/
 - 涉及资金 / 状态流转 / 权限变更：强制高亮提醒
 - 禁止硬编码密钥；禁止日志打印敏感信息
 - 当 `.copilot-state.json` 显示 `project-context.md` 过期时软提醒执行同步
-- 若只有一个进行中变更，Quick Compact 注入经校验的 `quick-card.md` metadata，其他模式注入 `summary.md`；完整文档、pack rules 和 knowledge 按需加载
+- 若只有一个进行中变更，Compact SDD 注入经校验的 `quick-card.md` metadata，其他模式注入 `summary.md`；完整文档、pack rules 和 knowledge 按需加载
 
 ---
 

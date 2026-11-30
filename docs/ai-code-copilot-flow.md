@@ -103,9 +103,9 @@ flowchart TD
     TestRun --> TestSpec["生成 test-spec.md<br/>P0 核心 / P1 数据层 / P2 入口层"]
     TestSpec --> RedGreen["Red/Green 循环<br/>先写失败测试 → 再实现"]
     RedGreen --> FullRun["跑完整测试套件"]
-    FullRun --> Coverage{覆盖率达标?<br/>stmt ≥80% branch ≥70%}
+    FullRun --> Coverage{项目或 test-spec 的覆盖率要求是否满足？}
     Coverage -->|"否"| RedGreen
-    Coverage -->|"是"| TestDone(["✅ 测试完成"])
+    Coverage -->|"是 / 无要求"| TestDone(["✅ 测试完成"])
 
     ReviewDone --> ArchiveFlow
     TestDone --> ArchiveFlow

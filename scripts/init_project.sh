@@ -329,24 +329,30 @@ def project_context(detected):
         "",
         "## 6. 构建与测试命令",
         "",
-        "| 规则包 | 依赖安装 | 编译/类型检查 | 全量测试 | 单模块/单文件测试 | Lint/格式化 |",
-        "|--------|----------|----------------|----------|------------------|-------------|",
+        "先找目标模块在 CI、项目脚本或贡献文档中使用的命令；下表是未找到项目入口时的规则包建议。",
+        "按工作目录运行前，核对该模块的构建工具、脚本和依赖是否匹配。",
+        "",
+        "| 规则包 | 工作目录（相对项目根目录） | 依赖安装 | 编译/类型检查 | 全量测试 | 单模块/单文件测试 | Lint/格式化 |",
+        "|--------|--------------------------|----------|----------------|----------|------------------|-------------|",
     ])
     if detected:
         for item in detected:
             commands = item["manifest"].get("commands", {})
-            lines.append(
-                "| `{id}` | `{dep}` | `{build}` | `{test}` | `{single}` | `{lint}` |".format(
-                    id=item["id"],
-                    dep=command_value(commands, "dependencyInstall"),
-                    build=command_value(commands, "build"),
-                    test=command_value(commands, "test"),
-                    single=command_value(commands, "testSingle"),
-                    lint=command_value(commands, "lint"),
+            modules = sorted({os.path.relpath(match.parent, project_dir) for match in item["matches"]})
+            for module in modules:
+                lines.append(
+                    "| `{id}` | `{module}` | `{dep}` | `{build}` | `{test}` | `{single}` | `{lint}` |".format(
+                        id=item["id"],
+                        module=module,
+                        dep=command_value(commands, "dependencyInstall"),
+                        build=command_value(commands, "build"),
+                        test=command_value(commands, "test"),
+                        single=command_value(commands, "testSingle"),
+                        lint=command_value(commands, "lint"),
+                    )
                 )
-            )
     else:
-        lines.append("| （待补充） | （待补充） | （待补充） | （待补充） | （待补充） | （待补充） |")
+        lines.append("| （待补充） | （待补充） | （待补充） | （待补充） | （待补充） | （待补充） | （待补充） |")
 
     lines.extend([
         "",

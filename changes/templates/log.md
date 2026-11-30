@@ -40,7 +40,7 @@ upstreamHash: pending
 | Archived entries | 0 |
 | Archive hash | — |
 
-> Standard/full Quick 使用本文件和 summary.md 记录执行、审查与收尾；compact Quick 由 quick-card.md 的 Execution/Commit/Review/Finish record 承载这些记录。
+> Full SDD 使用本文件和 summary.md 记录执行、审查与收尾；compact Quick 由 quick-card.md 的 Execution/Commit/Review/Finish record 承载这些记录。
 
 ---
 

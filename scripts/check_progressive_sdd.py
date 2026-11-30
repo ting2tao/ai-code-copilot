@@ -50,6 +50,15 @@ def main() -> None:
                      "agents/copilot-prompt.md", "rules/security.md"]:
         if "guardrail-policy.json" not in read_text(root / relative):
             fail(f"{relative} missing guardrail execution contract")
+    router = read_text(root / "agents/router.md")
+    for intent in ("propose", "apply", "fix"):
+        module_rows = [
+            row.split("|")[2].strip()
+            for row in router.splitlines()
+            if row.startswith("|") and intent in row.split("|")[1].strip().split(" / ")
+        ]
+        if len(module_rows) != 1 or "当前档位模块" not in module_rows[0]:
+            fail(f"router must select the current SDD tier for {intent}")
     artifacts = policy.get("artifacts", {})
     if artifacts.get("version") != 1:
         fail("artifact policy version must be 1")
