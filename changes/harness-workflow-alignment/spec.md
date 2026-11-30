@@ -5,9 +5,9 @@ artifactType: spec
 artifactStatus: approved
 sourceOfTruth: repository
 sourceRef: self
-sourceRevision: working-tree
+sourceRevision: git:c970230f1fa2857ad740127e710a1a0f2f33f081
 upstream: harness-workflow-alignment:design-brief
-upstreamHash: sha256:3f36bef767d911d5d7f154453a0927b58d85e0ac31a02a5e99c3d770bff27c85
+upstreamHash: sha256:af37cd0f29dc69a721643b291f1b203e350ac0d3e69c63f122b18c08df3f1840
 -->
 
 # spec · harness-workflow-alignment

@@ -2,12 +2,12 @@
 artifactVersion: 1
 artifactId: "harness-workflow-alignment:log"
 artifactType: log
-artifactStatus: active
+artifactStatus: finished
 sourceOfTruth: repository
 sourceRef: self
-sourceRevision: working-tree
+sourceRevision: git:c970230f1fa2857ad740127e710a1a0f2f33f081
 upstream: harness-workflow-alignment:spec
-upstreamHash: sha256:99b5588c6dd009a5d3892c5dfd3891d5edc2a17360c71e42f2e7123d8d0aa8d2
+upstreamHash: sha256:9ec5dcf62292f45321f44bebce95b0f57c55b0b02a86ced61c68428efbc65dec
 -->
 
 # log · harness-workflow-alignment
@@ -82,3 +82,9 @@ CLI 各组只有一次运行，候选版比基线少一次工具调用。桌面�
 - 用工作树的 0.2.4 候选版覆盖本机 Codex 0.1.0 和 Claude Code 0.2.1 安装。两套安装各自运行 `scripts/check_framework.sh`，均退出 0。两个宿主的新会话均返回 `READY`。
 - Claude Code 的 SessionStart 在新会话中运行并返回有效上下文，退出 0。Codex 已注册 SessionStart 和 PreToolUse，直接运行已安装的 SessionStart 返回有效上下文。本次新会话未确认 Codex 实际触发 hook。
 - 双语 README 顶部增加 0.2.4 更新说明及评估结果。工作 Issue 为 #41，关系为 standalone，目标分支为 main。
+
+## GitHub 交接
+
+- 实现提交 `c970230f1fa2857ad740127e710a1a0f2f33f081`（`fix(workflow): align harness routing and verification for 0.2.4`）。
+- PR [#42](https://github.com/ting2tao/ai-code-copilot/pull/42) 从 `origin/fix/harness-workflow-alignment` 指向 `main`，使用 `Closes #41`。
+- `git diff --check origin/main...HEAD` 通过。`check_guardrails.py --git-diff origin/main --operation publish --task-mode finish` 未命中控制项。

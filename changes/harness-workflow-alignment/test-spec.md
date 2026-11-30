@@ -5,9 +5,9 @@ artifactType: test-spec
 artifactStatus: active
 sourceOfTruth: repository
 sourceRef: self
-sourceRevision: working-tree
+sourceRevision: git:c970230f1fa2857ad740127e710a1a0f2f33f081
 upstream: harness-workflow-alignment:spec
-upstreamHash: sha256:99b5588c6dd009a5d3892c5dfd3891d5edc2a17360c71e42f2e7123d8d0aa8d2
+upstreamHash: sha256:9ec5dcf62292f45321f44bebce95b0f57c55b0b02a86ced61c68428efbc65dec
 -->
 
 # test-spec · harness-workflow-alignment

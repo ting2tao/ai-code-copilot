@@ -5,7 +5,7 @@ artifactType: design-brief
 artifactStatus: approved
 sourceOfTruth: repository
 sourceRef: self
-sourceRevision: working-tree
+sourceRevision: git:c970230f1fa2857ad740127e710a1a0f2f33f081
 upstream: none
 upstreamHash: none
 -->
