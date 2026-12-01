@@ -9,6 +9,7 @@
 
 读取以下文件作为审查标准（项目级优先于全局级）：
 - `.ai_code_copilot/rules/coding-style.md`
+- `.ai_code_copilot/rules/project-context.md`（如存在）及受影响模块的现有约定
 - `.ai_code_copilot/rules/security.md`
 - `.ai_code_copilot/rules/domain-rules.md`（如存在）
 - 全局默认：`<COPILOT_HOME>/rules/coding-style.md`（`<COPILOT_HOME>` 按主提示词的 Codex/Claude 兼容规则定位）
@@ -38,10 +39,10 @@ Git / Issue 合同核验：
 
 1. **编码规范**：对照 coding-style.md 逐项检查
 2. **安全红线**：对照 security.md，硬编码密钥/敏感信息打印 → Critical
-3. **异常处理**：空 catch → Critical；catch 无日志 → Important
+3. **异常处理**：吞掉关键异常 → Critical；失败既未可靠传播，也未在负责的边界提供诊断信息 → Important
 4. **并发安全**：共享状态无同步 → Critical
 5. **业务安全**：资金/状态/权限变更是否有保护 → Critical
-6. **Agent 可读性**：错误信息、日志字段、测试名称、类型/数据边界是否便于 Agent 定位；关键失败路径无可观测信号 → Important
+6. **项目上下文与可读性**：核对受影响的上下游调用方和边界，确认注释语言符合项目或模块约定。检查关键失败能否借助现有日志设施定位操作、调用和失败原因，检查是否有无依据的日志封装或重复记录。关键失败路径无可观测信号 → Important
 7. **Harness 反馈循环**：若变更引入新边界或关键状态变化，应有测试、日志或指标支撑；只能靠人眼检查的关键路径 → Important
 8. **Loop 可调性**：失败路径是否提供足够 Done Signal 和 Guardrails，让 Agent 判断下一步方向；错误只表现为模糊失败、无断言/无日志/无边界信息 → Important
 9. **Goodhart 风险**：实现是否可能通过删除测试、降低断言、跳过校验、绕过 lint 或只优化指标来“假完成” → Important
