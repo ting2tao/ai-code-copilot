@@ -2,14 +2,14 @@
 artifactVersion: 1
 artifactId: "project-aware-coding:quick-card"
 artifactType: quick-card
-artifactStatus: active
+artifactStatus: finished
 sourceOfTruth: repository
 sourceRef: self
-sourceRevision: working-tree
+sourceRevision: git:5e6ea718f42c5a7ee038cd3fc57dfce955617c66
 upstream: none
 upstreamHash: none
 change: project-aware-coding
-status: in-review
+status: finished
 recordMode: compact
 promotedFrom: none
 specHash: "sha256:2c266f5d05c79edd7f8ec5acc8eaed7d7d2de491e183b6ee53a0cb9b50258ccc"
@@ -52,8 +52,13 @@ branch: fix/project-aware-coding
 
 ## Commit record
 
+- `5e6ea718f42c5a7ee038cd3fc57dfce955617c66` — `fix(workflow): keep small edits native and follow project conventions`.
+
 ## Review record
 
 本地自审核对了通用规则、Java 覆盖规则和审查提示。三处一致要求沿用项目日志设施，并将同一失败的记录责任放在实际处理边界。改动归入 0.2.5 候选版。
 
 ## Finish record
+
+- [PR #44](https://github.com/ting2tao/ai-code-copilot/pull/44) 从 `origin/fix/project-aware-coding` 指向 `main`。工作 Issue #43，PR 使用 `Closes #43`。
+- 发布前框架自检和 24 个离线用例通过。Java 同步夹具与双语 README 更新见本变更记录和 PR。

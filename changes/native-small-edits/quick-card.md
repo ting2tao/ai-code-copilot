@@ -2,14 +2,14 @@
 artifactVersion: 1
 artifactId: "native-small-edits:quick-card"
 artifactType: quick-card
-artifactStatus: active
+artifactStatus: finished
 sourceOfTruth: repository
 sourceRef: self
-sourceRevision: working-tree
+sourceRevision: git:5e6ea718f42c5a7ee038cd3fc57dfce955617c66
 upstream: none
 upstreamHash: none
 change: native-small-edits
-status: in-review
+status: finished
 recordMode: compact
 promotedFrom: none
 specHash: "sha256:760a1fe2164d7138556a033d1b12d15e6242c4554fa4ef11529053d06a1933b6"
@@ -48,8 +48,13 @@ Goal 与 Done Signal 见目标和验收。Guardrails 沿用现有风险判断和
 
 ## Commit record
 
+- `5e6ea718f42c5a7ee038cd3fc57dfce955617c66` — `fix(workflow): keep small edits native and follow project conventions`.
+
 ## Review record
 
 本地自审对照 skill 描述、完整参考、双语 README 与现有 policy。入口文案强调针对性验证，仍由实际合同影响和明确生命周期意图决定是否升档。
 
 ## Finish record
+
+- [PR #44](https://github.com/ting2tao/ai-code-copilot/pull/44) 从 `origin/fix/project-aware-coding` 指向 `main`。工作 Issue #43，PR 使用 `Closes #43`。
+- 发布前框架自检和 24 个离线用例通过。Java 同步夹具与双语 README 更新见本变更记录和 PR。
