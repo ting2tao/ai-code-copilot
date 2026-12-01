@@ -4,8 +4,8 @@ description: |
   Use for explicit ai-code-copilot lifecycle requests: 初始化项目/init/sync/upgrade,
   brainstorm/propose/apply/fix-ci/review/finish/publish/archive, or the explicit test workflow.
   Also use for model-detected security, permission, money, production, deployment, database,
-  public-contract, persistence, audit, or cross-session risk. Keep ordinary low-risk coding,
-  debugging, refactoring, test-writing, docs, discussion, and read-only analysis native.
+  public-contract, persistence, audit, or cross-session risk. Keep bounded low-risk work
+  native, including private field edits with a direct check.
 ---
 
 # ai-code-copilot
@@ -26,7 +26,7 @@ description: |
 > 若 `agents/router.md`、`config/workflow-policy.json` 或选中的 workflow module 缺失，停止执行并建议升级框架；不得回退加载单体提示词或静默放宽门禁。
 
 <HARD-GATE>
-Native path：普通、边界明确、低风险且可直接验证的任务不激活本 skill。
+Native path：仅修改内部字段、局部文案或类似低风险内容时，检查直接用法、修改并运行针对性验证。无明确生命周期请求或实质风险时，直接完成，无需创建 Quick Card、Spec 或工作 Issue。字段若影响公开 API、持久化数据或其他实质边界，按实际影响进入对应流程。
 Compact SDD：需要持久化的工作必须先生成有效 quick-card.md；material contract change 必须确认后才执行。
 Full SDD：material risk 必须有已确认 Spec；涉及资金/状态流转/权限/安全/生产风险时必须高亮提醒并等待人工确认。
 Native 工作需要持久化时进入 Compact，发现 material risk 时直接进入 Full；Compact 只允许升级到 Full，不自动降级。

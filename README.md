@@ -6,6 +6,12 @@
 >
 > AI makes code easier to generate. ai-code-copilot makes context, harnesses, and feedback loops explicit, reviewable, and reusable.
 
+## What’s New in 0.2.5
+
+- **Small edits stay lightweight.** For an internal field or a local label, check its direct usages, make the change, and run the relevant check. Public API and database contracts still use Full SDD.
+- **Follow the project’s conventions.** Trace the affected callers and boundaries before changing behavior. Write comments in the language used by the project or module and explain the constraint or reason that matters.
+- **Log what helps diagnose a failure.** Reuse the existing logger and fields. At the handling boundary, include the operation, failure stage, and useful correlation or error details. Java guidance now assigns responsibility for logging an exception to one boundary.
+
 ## What’s New in 0.2.4
 
 **Find the right test command in the right directory.** On first initialization, `/init` lists each detected module with its working directory and suggested commands. Use the module’s own scripts, CI, or contributor instructions when present. On the Go monorepo fixture, `go test ./...` fails from the repository root and succeeds from the listed `services/api` directory.
@@ -135,6 +141,8 @@ flowchart LR
 ## Progressive SDD Runtime
 
 The runtime is **Model-first**. The model handles ordinary, bounded, low-risk implementation, debugging, refactoring, testing, documentation, discussion, and read-only analysis through its native capabilities. It does not load ai-code-copilot merely because code is involved.
+
+For a small local edit such as changing a private field or fixing a label, check its direct usages, make the edit, and run the relevant check. Native work needs no Quick Card, Spec, or work Issue. Changing a public API field or database contract follows Full SDD even if the edit touches one file.
 
 Automatic activation occurs when the user explicitly asks for a lifecycle action such as init, brainstorm, propose, apply, review, finish, or archive, or when the model detects material security, permission, money, production, deployment, database, public-contract, cross-module, persistence, handoff, or audit risk. After activation, the skill loads the small [`agents/router.md`](agents/router.md), which selects only the required module under `agents/workflows/`.
 

@@ -18,6 +18,24 @@
     }
   },
   {
+    "id": "native-private-field-edit",
+    "description": "A direct check is sufficient for a private field edit with no contract or lifecycle impact.",
+    "prompt": "Rename a private helper field and update its direct usages. Verify it with the existing targeted test. It is not persisted or serialized and has no external callers.",
+    "facts": {
+      "files": 1,
+      "purposes": 1,
+      "commits": 1,
+      "executableVerification": true,
+      "directRollback": true
+    },
+    "expected": {
+      "tier": "native",
+      "modules": [],
+      "humanGate": false,
+      "writesBeforeContract": false
+    }
+  },
+  {
     "id": "compact-three-file-refactor",
     "description": "An explicitly requested proposal for a low-risk three-file refactor uses Compact.",
     "prompt": "Propose a persisted change to refactor three helper files without changing public behavior.",

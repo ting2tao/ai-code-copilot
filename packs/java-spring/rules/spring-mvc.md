@@ -42,5 +42,5 @@ src/main/java/com/gofo/
 - 配置优先使用 application.yml
 - 使用 @ConfigurationProperties 绑定配置
 - 异常统一使用 @ControllerAdvice 处理
-- 日志使用 SLF4J + Logback
+- 复用项目已有日志设施；缺少项目约定时，可采用 Spring Boot 默认的 SLF4J + Logback。
 
